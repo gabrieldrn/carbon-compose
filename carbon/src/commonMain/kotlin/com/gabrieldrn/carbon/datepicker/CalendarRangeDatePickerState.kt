@@ -58,6 +58,18 @@ public enum class DayRangeRole {
 }
 
 /**
+ * One of the two endpoints of a date range, used to target which date a calendar selection edits.
+ */
+public enum class DateRangeEndpoint {
+
+    /** The start date of the range. */
+    Start,
+
+    /** The end date of the range. */
+    End
+}
+
+/**
  * A state holder for the Calendar Range Date Picker to observe the selected start and end dates and
  * synchronize them with two text fields.
  *
@@ -91,10 +103,20 @@ public interface CalendarRangeDatePickerState<T> {
     public var selectedEndDate: T?
 
     /**
-     * The date currently being previewed as the end of the range while the user is hovering the
-     * calendar, or `null`. This drives the live range highlight before the end date is committed.
+     * The date currently hovered by the user in the calendar, or `null`. This drives the live range
+     * highlight before a date is committed: it previews the end of the range while the end date is
+     * being chosen, or the endpoint targeted by [activeEndpoint] when editing a single endpoint.
      */
-    public var previewEndDate: T?
+    public var previewDate: T?
+
+    /**
+     * The endpoint whose text field opened the calendar menu, or `null` when the menu wasn't opened
+     * from a specific field.
+     *
+     * When a complete range is already selected, a calendar selection only edits this endpoint
+     * instead of starting a new range.
+     */
+    public var activeEndpoint: DateRangeEndpoint?
 
     /**
      * `true` when the picker is waiting for the user to select the end of the range (i.e. a start
@@ -132,9 +154,15 @@ public interface CalendarRangeDatePickerState<T> {
     public fun updateEndFieldValue(newValue: String)
 
     /**
-     * Invoked when the user selects a [date] from the calendar menu. The first selection sets the
-     * start date (and clears the end date), the second selection sets the end date (swapping the
-     * two endpoints if the second date is earlier than the start).
+     * Invoked when the user selects a [date] from the calendar menu.
+     *
+     * When [activeEndpoint] is set and a complete range is already selected, only the active
+     * endpoint is updated. If the new date would invert the range, a new range is started from
+     * [date] instead.
+     *
+     * Otherwise, the first selection sets the start date (and clears the end date), the second
+     * selection sets the end date (swapping the two endpoints if the second date is earlier than
+     * the start).
      *
      * @param date The date selected by the user.
      * @return `true` when the range selection is complete and the popup should be dismissed,
@@ -144,7 +172,7 @@ public interface CalendarRangeDatePickerState<T> {
 
     /**
      * Computes the [DayRangeRole] of the given [date] against the current selection, taking the
-     * [previewEndDate] into account while the end date is being chosen.
+     * [previewDate] into account while a date is being chosen.
      *
      * @param date The date to evaluate.
      */
@@ -260,7 +288,9 @@ private class CalendarRangeDatePickerStateImpl(
             updateCalendarMenuData()
         }
 
-    override var previewEndDate: LocalDate? by mutableStateOf(null)
+    override var previewDate: LocalDate? by mutableStateOf(null)
+
+    override var activeEndpoint: DateRangeEndpoint? by mutableStateOf(null)
 
     override val isSelectingEnd: Boolean
         get() = _selectedStartDate != null && _selectedEndDate == null
@@ -330,37 +360,79 @@ private class CalendarRangeDatePickerStateImpl(
     override fun onDaySelected(date: LocalDate): Boolean {
         if (!selectableDates.isSelectable(date)) return false
 
-        return if (_selectedStartDate == null || _selectedEndDate != null) {
-            // Begin a new range.
-            selectedEndDate = null
-            selectedStartDate = date
-            previewEndDate = null
-            false
-        } else {
-            // Complete the range, swapping endpoints when the second click precedes the first.
-            val start = _selectedStartDate!!
-            if (date < start) {
-                selectedStartDate = date
-                selectedEndDate = start
-            } else {
-                selectedEndDate = date
-            }
-            previewEndDate = null
-            true
+        previewDate = null
+
+        val start = _selectedStartDate
+        val end = _selectedEndDate
+        val endpoint = activeEndpoint
+
+        return when {
+            start != null && end != null && endpoint != null ->
+                editEndpoint(endpoint, date, start, end)
+            start == null || end != null -> beginRange(date)
+            else -> completeRange(start, date)
         }
     }
 
+    /**
+     * Edits only the given [endpoint] of the complete [start]–[end] range, unless [date] would
+     * invert the range, in which case a new range is started from [date].
+     */
+    private fun editEndpoint(
+        endpoint: DateRangeEndpoint,
+        date: LocalDate,
+        start: LocalDate,
+        end: LocalDate
+    ): Boolean = when {
+        endpoint == DateRangeEndpoint.Start && date <= end -> {
+            selectedStartDate = date
+            true
+        }
+        endpoint == DateRangeEndpoint.End && date >= start -> {
+            selectedEndDate = date
+            true
+        }
+        else -> beginRange(date)
+    }
+
+    /**
+     * Starts a new range from [date] and waits for the end date. Returns `false`, as the popup
+     * should stay open.
+     */
+    private fun beginRange(date: LocalDate): Boolean {
+        selectedEndDate = null
+        selectedStartDate = date
+        return false
+    }
+
+    /**
+     * Completes the range started at [start] with [date], swapping endpoints when [date] precedes
+     * [start]. Returns `true`, as the popup should be dismissed.
+     */
+    private fun completeRange(start: LocalDate, date: LocalDate): Boolean {
+        if (date < start) {
+            selectedStartDate = date
+            selectedEndDate = start
+        } else {
+            selectedEndDate = date
+        }
+        return true
+    }
+
     override fun rangeRoleOf(date: LocalDate): DayRangeRole {
-        val start = _selectedStartDate
-        val effectiveEnd = _selectedEndDate ?: previewEndDate
+        val (start, end) = displayedRange(
+            start = _selectedStartDate,
+            end = _selectedEndDate,
+            preview = previewDate,
+            activeEndpoint = activeEndpoint
+        )
 
         return when {
             start == null -> DayRangeRole.None
             date == start -> DayRangeRole.Start
-            effectiveEnd == null -> DayRangeRole.None
-            date == effectiveEnd -> DayRangeRole.End
-            date > minOf(start, effectiveEnd) && date < maxOf(start, effectiveEnd) ->
-                DayRangeRole.InRange
+            end == null -> DayRangeRole.None
+            date == end -> DayRangeRole.End
+            date > minOf(start, end) && date < maxOf(start, end) -> DayRangeRole.InRange
             else -> DayRangeRole.None
         }
     }
@@ -435,4 +507,22 @@ private class CalendarRangeDatePickerStateImpl(
             }
         )
     }
+}
+
+/**
+ * Computes the range to highlight in the calendar: the selected [start]–[end] range, with the
+ * hovered [preview] date applied to the endpoint the next selection would set (the end while it is
+ * being chosen, or the [activeEndpoint] when editing a complete range).
+ */
+private fun displayedRange(
+    start: LocalDate?,
+    end: LocalDate?,
+    preview: LocalDate?,
+    activeEndpoint: DateRangeEndpoint?
+): Pair<LocalDate?, LocalDate?> = when {
+    start == null || preview == null -> start to end
+    end == null -> start to preview
+    activeEndpoint == DateRangeEndpoint.Start && preview <= end -> preview to end
+    activeEndpoint == DateRangeEndpoint.End && preview >= start -> start to preview
+    else -> start to end
 }

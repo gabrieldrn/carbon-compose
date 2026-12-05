@@ -243,8 +243,9 @@ public final class com/gabrieldrn/carbon/datepicker/CalendarRangeDatePickerKt {
 }
 
 public abstract interface class com/gabrieldrn/carbon/datepicker/CalendarRangeDatePickerState {
+	public abstract fun getActiveEndpoint ()Lcom/gabrieldrn/carbon/datepicker/DateRangeEndpoint;
 	public abstract fun getCalendarMenuData ()Landroidx/compose/runtime/State;
-	public abstract fun getPreviewEndDate ()Ljava/lang/Object;
+	public abstract fun getPreviewDate ()Ljava/lang/Object;
 	public abstract fun getSelectableDates ()Lcom/gabrieldrn/carbon/datepicker/SelectableDates;
 	public abstract fun getSelectedEndDate ()Ljava/lang/Object;
 	public abstract fun getSelectedStartDate ()Ljava/lang/Object;
@@ -258,7 +259,8 @@ public abstract interface class com/gabrieldrn/carbon/datepicker/CalendarRangeDa
 	public abstract fun onLoadPreviousMonth ()V
 	public abstract fun onLoadPreviousYear ()V
 	public abstract fun rangeRoleOf (Ljava/lang/Object;)Lcom/gabrieldrn/carbon/datepicker/DayRangeRole;
-	public abstract fun setPreviewEndDate (Ljava/lang/Object;)V
+	public abstract fun setActiveEndpoint (Lcom/gabrieldrn/carbon/datepicker/DateRangeEndpoint;)V
+	public abstract fun setPreviewDate (Ljava/lang/Object;)V
 	public abstract fun setSelectedEndDate (Ljava/lang/Object;)V
 	public abstract fun setSelectedStartDate (Ljava/lang/Object;)V
 	public abstract fun setUpdateEndFieldCallback (Lkotlin/jvm/functions/Function1;)V
@@ -295,6 +297,14 @@ public final class com/gabrieldrn/carbon/datepicker/ComposableSingletons$SimpleD
 	public static final field INSTANCE Lcom/gabrieldrn/carbon/datepicker/ComposableSingletons$SimpleDateInputKt;
 	public fun <init> ()V
 	public final fun getLambda$-1467816081$Carbon_carbon ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class com/gabrieldrn/carbon/datepicker/DateRangeEndpoint : java/lang/Enum {
+	public static final field End Lcom/gabrieldrn/carbon/datepicker/DateRangeEndpoint;
+	public static final field Start Lcom/gabrieldrn/carbon/datepicker/DateRangeEndpoint;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/gabrieldrn/carbon/datepicker/DateRangeEndpoint;
+	public static fun values ()[Lcom/gabrieldrn/carbon/datepicker/DateRangeEndpoint;
 }
 
 public final class com/gabrieldrn/carbon/datepicker/DayRangeRole : java/lang/Enum {

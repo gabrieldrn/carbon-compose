@@ -256,4 +256,43 @@ class CalendarRangeDatePickerTest {
                 assertEquals(listOf(true), expandRequests.distinct(), "Field: $tag")
             }
         }
+
+    @Test
+    fun calendarRangeDatePicker_whenFieldClicked_validateActiveEndpoint() = runComposeUiTest {
+        var state: CalendarRangeDatePickerState<LocalDate>? = null
+
+        setContent {
+            CarbonDesignSystem {
+                state = rememberCalendarRangeDatePickerState(
+                    today = today,
+                    initialStartDate = LocalDate(2025, 1, 5),
+                    initialEndDate = LocalDate(2025, 1, 12),
+                    dateFormat = dateFormat
+                )
+                CalendarRangeDatePicker(
+                    datePickerState = state,
+                    startLabel = "Start",
+                    endLabel = "End",
+                    startValue = "2025/01/05",
+                    endValue = "2025/01/12",
+                    // Kept collapsed so that no popup steals the focus from the clicked field.
+                    expanded = false,
+                    onStartValueChange = {},
+                    onEndValueChange = {},
+                    onExpandedChange = {},
+                    onDismissRequest = {},
+                )
+            }
+        }
+
+        assertNull(state?.activeEndpoint)
+
+        onNodeWithTag(CalendarDatePickerTestTags.RANGE_TEXT_FIELD_END).performClick()
+        waitForIdle()
+        assertEquals(DateRangeEndpoint.End, state?.activeEndpoint)
+
+        onNodeWithTag(CalendarDatePickerTestTags.RANGE_TEXT_FIELD_START).performClick()
+        waitForIdle()
+        assertEquals(DateRangeEndpoint.Start, state?.activeEndpoint)
+    }
 }

@@ -52,7 +52,8 @@ import kotlinx.datetime.format.char
  * In a date range picker a user selects a start and an end date, either by manually typing them in
  * the two text fields or by picking them from the shared calendar menu. The first calendar
  * selection sets the start date, the second sets the end date, and the days in-between are
- * highlighted as the range.
+ * highlighted as the range. Once a range is selected, opening the calendar from one of the fields
+ * only edits the date of that field.
  *
  * ## Compose implementation
  * This composable delegates date parsing, formatting and range computation to a
@@ -125,6 +126,13 @@ public fun <T> CalendarRangeDatePicker(
     datePickerState.updateStartFieldCallback = onStartValueChange
     datePickerState.updateEndFieldCallback = onEndValueChange
 
+    // Opening the menu from a field targets its endpoint, so that once a range is selected a new
+    // calendar selection only edits the endpoint of the field that was clicked.
+    fun expandFrom(endpoint: DateRangeEndpoint): (Boolean) -> Unit = { expand ->
+        if (expand) datePickerState.activeEndpoint = endpoint
+        onExpandedChange(expand)
+    }
+
     @Composable
     fun StartField(fieldModifier: Modifier) {
         CalendarRangeDatePickerField(
@@ -139,7 +147,7 @@ public fun <T> CalendarRangeDatePicker(
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             interactionSource = startInteractionSource,
-            onExpandedChange = onExpandedChange,
+            onExpandedChange = expandFrom(DateRangeEndpoint.Start),
             testTag = CalendarDatePickerTestTags.RANGE_TEXT_FIELD_START,
             modifier = fieldModifier,
             popup = {
@@ -170,7 +178,7 @@ public fun <T> CalendarRangeDatePicker(
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             interactionSource = endInteractionSource,
-            onExpandedChange = onExpandedChange,
+            onExpandedChange = expandFrom(DateRangeEndpoint.End),
             testTag = CalendarDatePickerTestTags.RANGE_TEXT_FIELD_END,
             modifier = fieldModifier,
             popup = {}

@@ -260,7 +260,7 @@ internal fun <T> RangeCalendarPopup(
             onLoadNextYear = datePickerState::onLoadNextYear,
             dayOfWeekNames = dayOfWeekNames,
             rangeRoleProvider = datePickerState::rangeRoleOf,
-            onDayHovered = { datePickerState.previewEndDate = it },
+            onDayHovered = { datePickerState.previewDate = it },
             modifier = Modifier.testTag(CalendarDatePickerTestTags.RANGE_MENU)
         )
     }
