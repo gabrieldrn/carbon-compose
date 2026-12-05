@@ -31,7 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -107,10 +107,13 @@ internal fun CalendarRangeDatePickerField(
                     TextInputState.Enabled,
                     TextInputState.Warning,
                     TextInputState.Error -> Modifier
-                        .onFocusEvent {
+                        // onFocusChanged rather than onFocusEvent: the latter is re-dispatched on
+                        // every focus invalidation (e.g. a recomposition after the menu closes),
+                        // which would immediately reopen the menu from the still-focused field.
+                        .onFocusChanged {
                             if (it.isFocused) onExpandedChange(true)
                         }
-                        .expandOnTap(enabled = interactiveIcon, onTap = expandMenu)
+                        .expandOnTap(onTap = expandMenu)
                         .semantics(mergeDescendants = true) {
                             requestFocus {
                                 onExpandedChange(true)
@@ -183,22 +186,18 @@ internal fun CalendarRangeDatePickerField(
 }
 
 /**
- * Calls [onTap] on every tap on the field, when [enabled].
+ * Calls [onTap] on every tap on the field.
  *
  * Focusing the field opens the calendar menu only once: tapping a field that is already focused
- * doesn't emit a new focus event, so once the menu is dismissed it couldn't be reopened by tapping
+ * doesn't change its focus state, so once the menu is dismissed it couldn't be reopened by tapping
  * the field again. The tap is observed in the [PointerEventPass.Initial] pass without being
  * consumed, leaving the text field's own gesture handling untouched.
  */
-private fun Modifier.expandOnTap(enabled: Boolean, onTap: () -> Unit): Modifier =
-    if (!enabled) {
-        this
-    } else {
-        pointerInput(Unit) {
-            awaitEachGesture {
-                awaitFirstDown(pass = PointerEventPass.Initial)
-                if (waitForUpOrCancellation(pass = PointerEventPass.Initial) != null) onTap()
-            }
+private fun Modifier.expandOnTap(onTap: () -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(pass = PointerEventPass.Initial)
+            if (waitForUpOrCancellation(pass = PointerEventPass.Initial) != null) onTap()
         }
     }
 
