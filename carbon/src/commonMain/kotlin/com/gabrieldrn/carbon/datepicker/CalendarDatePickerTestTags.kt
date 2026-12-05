@@ -28,4 +28,7 @@ internal object CalendarDatePickerTestTags {
     const val MENU_PREV_YEAR_BUTTON = "carbon_calendardatepicker_menu_prev_year_button"
     const val MENU_NEXT_YEAR_BUTTON = "carbon_calendardatepicker_menu_next_year_button"
     const val MENU_DAY_ITEM = "carbon_calendardatepicker_day_item"
+    const val RANGE_TEXT_FIELD_START = "carbon_calendarrangedatepicker_text_field_start"
+    const val RANGE_TEXT_FIELD_END = "carbon_calendarrangedatepicker_text_field_end"
+    const val RANGE_MENU = "carbon_calendarrangedatepicker_menu"
 }

@@ -37,9 +37,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
@@ -158,10 +161,19 @@ private fun Modifier.menuKeyboardNavigation(
 
 @Composable
 internal fun <T> CalendarMenu(
-    datePickerState: CalendarDatePickerState<T>,
+    calendar: CalendarMenuData<T>,
+    today: T,
+    selectableDates: SelectableDates<T>,
     onDayClicked: (T) -> Unit,
+    onLoadPreviousMonth: () -> Unit,
+    onLoadNextMonth: () -> Unit,
+    onLoadPreviousYear: () -> Unit,
+    onLoadNextYear: () -> Unit,
     modifier: Modifier = Modifier,
     dayOfWeekNames: DayOfWeekNames = DayOfWeekNames.ENGLISH_ABBREVIATED,
+    selectedDate: T? = null,
+    rangeRoleProvider: ((T) -> DayRangeRole)? = null,
+    onDayHovered: ((T?) -> Unit)? = null,
 ) {
     val theme = Carbon.theme
     val focusManager = LocalFocusManager.current
@@ -169,26 +181,30 @@ internal fun <T> CalendarMenu(
 
     val regularTextStyle = Carbon.typography.bodyCompact01.copy(color = theme.textPrimary)
 
-    val calendar by datePickerState.calendarMenuData
-
-    val outOfMonthTextStyle = regularTextStyle.copy(color = theme.textSecondary)
-
-    val todayDayTextStyle = regularTextStyle.copy(
-        color = theme.linkPrimary,
-        fontWeight = FontWeight.SemiBold
-    )
-
-    val disabledDayTextStyle = regularTextStyle.copy(color = theme.textDisabled)
-
-    val selectedDayTextStyle = regularTextStyle.copy(
-        color = theme.textOnColor,
-        fontWeight = FontWeight.SemiBold
+    val dayTextStyles = CalendarDayTextStyles(
+        regular = regularTextStyle,
+        outOfMonth = regularTextStyle.copy(color = theme.textSecondary),
+        today = regularTextStyle.copy(
+            color = theme.linkPrimary,
+            fontWeight = FontWeight.SemiBold
+        ),
+        disabled = regularTextStyle.copy(color = theme.textDisabled),
+        selected = regularTextStyle.copy(
+            color = theme.textOnColor,
+            fontWeight = FontWeight.SemiBold
+        )
     )
 
     val dayItemIndication = remember(theme) { FocusIndication(theme) }
 
     val rotatedDayOfWeekNames = remember(dayOfWeekNames) {
         with(dayOfWeekNames.names) { listOf(last()) + dropLast(1) }
+    }
+
+    var hoveredDate by remember { mutableStateOf<T?>(null) }
+
+    LaunchedEffect(hoveredDate) {
+        onDayHovered?.invoke(hoveredDate)
     }
 
     CarbonLayer {
@@ -210,10 +226,10 @@ internal fun <T> CalendarMenu(
             if (adaptation == Adaptation.Touchscreens) {
                 TouchscreenYearMonthSelector(
                     calendar = calendar,
-                    onLoadPreviousMonth = datePickerState::onLoadPreviousMonth,
-                    onLoadNextMonth = datePickerState::onLoadNextMonth,
-                    onLoadPreviousYear = datePickerState::onLoadPreviousYear,
-                    onLoadNextYear = datePickerState::onLoadNextYear,
+                    onLoadPreviousMonth = onLoadPreviousMonth,
+                    onLoadNextMonth = onLoadNextMonth,
+                    onLoadPreviousYear = onLoadPreviousYear,
+                    onLoadNextYear = onLoadNextYear,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(CalendarDatePickerTestTags.MENU_TOUCHSCREEN_YEARMONTH_SELECTOR)
@@ -221,10 +237,10 @@ internal fun <T> CalendarMenu(
             } else {
                 DefaultYearMonthSelector(
                     calendar = calendar,
-                    onLoadPreviousMonth = datePickerState::onLoadPreviousMonth,
-                    onLoadNextMonth = datePickerState::onLoadNextMonth,
-                    onLoadPreviousYear = datePickerState::onLoadPreviousYear,
-                    onLoadNextYear = datePickerState::onLoadNextYear,
+                    onLoadPreviousMonth = onLoadPreviousMonth,
+                    onLoadNextMonth = onLoadNextMonth,
+                    onLoadPreviousYear = onLoadPreviousYear,
+                    onLoadNextYear = onLoadNextYear,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(CalendarDatePickerTestTags.MENU_DEFAULT_YEARMONTH_SELECTOR)
@@ -257,16 +273,20 @@ internal fun <T> CalendarMenu(
                         week.forEach { day ->
                             CalendarDayItem(
                                 day = day.dateString,
-                                isEnabled = datePickerState.selectableDates
-                                    .isSelectable(day.date),
-                                isToday = day.date == datePickerState.today,
-                                isSelected = day.date == datePickerState.selectedDate,
+                                isEnabled = selectableDates.isSelectable(day.date),
+                                isToday = day.date == today,
+                                isSelected = day.date == selectedDate,
                                 isOutOfMonth = day.isOutOfMonth,
-                                regularTextStyle = regularTextStyle,
-                                disabledDayTextStyle = disabledDayTextStyle,
-                                outOfMonthTextStyle = outOfMonthTextStyle,
-                                todayDayTextStyle = todayDayTextStyle,
-                                selectedDayTextStyle = selectedDayTextStyle,
+                                rangeRole = rangeRoleProvider?.invoke(day.date)
+                                    ?: DayRangeRole.None,
+                                onHoverChange = { hovered ->
+                                    if (hovered) {
+                                        hoveredDate = day.date
+                                    } else if (hoveredDate == day.date) {
+                                        hoveredDate = null
+                                    }
+                                },
+                                textStyles = dayTextStyles,
                                 indication = dayItemIndication,
                                 onClick = { onDayClicked(day.date) },
                                 modifier = Modifier
@@ -560,17 +580,23 @@ private fun CalendarDayItem(
     isToday: Boolean,
     isSelected: Boolean,
     isOutOfMonth: Boolean,
-    regularTextStyle: TextStyle,
-    disabledDayTextStyle: TextStyle,
-    outOfMonthTextStyle: TextStyle,
-    todayDayTextStyle: TextStyle,
-    selectedDayTextStyle: TextStyle,
+    textStyles: CalendarDayTextStyles,
     indication: Indication,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    rangeRole: DayRangeRole = DayRangeRole.None,
+    onHoverChange: (Boolean) -> Unit = {},
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val isHovered by interactionSource.collectIsHoveredAsState()
+
+    LaunchedEffect(isHovered) {
+        onHoverChange(isHovered)
+    }
+
+    val isSelectedOrEndpoint = isSelected ||
+        rangeRole == DayRangeRole.Start ||
+        rangeRole == DayRangeRole.End
 
     Box(
         contentAlignment = Alignment.Center,
@@ -584,7 +610,8 @@ private fun CalendarDayItem(
             .pointerHoverIcon(PointerIcon.Hand)
             .background(
                 when {
-                    isSelected -> Carbon.theme.backgroundBrand
+                    isSelectedOrEndpoint -> Carbon.theme.backgroundBrand
+                    rangeRole == DayRangeRole.InRange -> Carbon.theme.highlight
                     isHovered -> Carbon.theme.layerHoverColor(Carbon.layer)
                     else -> Color.Transparent
                 }
@@ -592,17 +619,15 @@ private fun CalendarDayItem(
     ) {
         BasicText(
             text = day,
-            style = when {
-                !isEnabled && isToday -> todayDayTextStyle.merge(disabledDayTextStyle)
-                !isEnabled -> disabledDayTextStyle
-                isSelected -> selectedDayTextStyle
-                isToday -> todayDayTextStyle
-                isOutOfMonth -> outOfMonthTextStyle
-                else -> regularTextStyle
-            },
+            style = textStyles.styleFor(
+                isEnabled = isEnabled,
+                isToday = isToday,
+                isSelectedOrEndpoint = isSelectedOrEndpoint,
+                isOutOfMonth = isOutOfMonth
+            ),
         )
 
-        if (isToday && !isSelected) {
+        if (isToday && !isSelectedOrEndpoint) {
             Box(
                 modifier = Modifier
                     .padding(bottom = 8.dp)
@@ -612,6 +637,60 @@ private fun CalendarDayItem(
             )
         }
     }
+}
+
+/**
+ * The set of text styles used to render a day cell in the calendar menu, depending on its state.
+ */
+@Stable
+private class CalendarDayTextStyles(
+    val regular: TextStyle,
+    val outOfMonth: TextStyle,
+    val today: TextStyle,
+    val disabled: TextStyle,
+    val selected: TextStyle
+) {
+
+    fun styleFor(
+        isEnabled: Boolean,
+        isToday: Boolean,
+        isSelectedOrEndpoint: Boolean,
+        isOutOfMonth: Boolean
+    ): TextStyle = when {
+        !isEnabled && isToday -> today.merge(disabled)
+        !isEnabled -> disabled
+        isSelectedOrEndpoint -> selected
+        isToday -> today
+        isOutOfMonth -> outOfMonth
+        else -> regular
+    }
+}
+
+/**
+ * Convenience overload rendering a [CalendarMenu] for a single-date [CalendarDatePickerState],
+ * highlighting its [CalendarDatePickerState.selectedDate].
+ */
+@Composable
+internal fun <T> CalendarMenu(
+    datePickerState: CalendarDatePickerState<T>,
+    onDayClicked: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    dayOfWeekNames: DayOfWeekNames = DayOfWeekNames.ENGLISH_ABBREVIATED,
+) {
+    val calendar by datePickerState.calendarMenuData
+    CalendarMenu(
+        calendar = calendar,
+        today = datePickerState.today,
+        selectableDates = datePickerState.selectableDates,
+        onDayClicked = onDayClicked,
+        onLoadPreviousMonth = datePickerState::onLoadPreviousMonth,
+        onLoadNextMonth = datePickerState::onLoadNextMonth,
+        onLoadPreviousYear = datePickerState::onLoadPreviousYear,
+        onLoadNextYear = datePickerState::onLoadNextYear,
+        modifier = modifier,
+        dayOfWeekNames = dayOfWeekNames,
+        selectedDate = datePickerState.selectedDate,
+    )
 }
 
 @Preview
