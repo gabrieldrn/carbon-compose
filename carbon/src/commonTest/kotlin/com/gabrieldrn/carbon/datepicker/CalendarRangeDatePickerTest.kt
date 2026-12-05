@@ -20,10 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import com.gabrieldrn.carbon.CarbonDesignSystem
+import com.gabrieldrn.carbon.foundation.misc.Adaptation
 import com.gabrieldrn.carbon.textinput.TextInputState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.format.char
@@ -209,4 +212,48 @@ class CalendarRangeDatePickerTest {
         assertNull(state?.selectedStartDate)
         assertEquals("", startValue)
     }
+
+    @Test
+    fun calendarRangeDatePicker_touchscreen_whenFocusedFieldTappedAgain_validateMenuReopens() =
+        runComposeUiTest {
+            val expandRequests = mutableListOf<Boolean>()
+
+            setContent {
+                CarbonDesignSystem(adaptation = Adaptation.Touchscreens) {
+                    CalendarRangeDatePicker(
+                        datePickerState = rememberCalendarRangeDatePickerState(
+                            today = today,
+                            dateFormat = dateFormat
+                        ),
+                        startLabel = "Start",
+                        endLabel = "End",
+                        startValue = "",
+                        endValue = "",
+                        // Kept collapsed so that no popup steals the focus from the tapped field,
+                        // simulating a menu that has been dismissed while the field stays focused.
+                        expanded = false,
+                        onStartValueChange = {},
+                        onEndValueChange = {},
+                        onExpandedChange = { expandRequests += it },
+                        onDismissRequest = {},
+                    )
+                }
+            }
+
+            listOf(
+                CalendarDatePickerTestTags.RANGE_TEXT_FIELD_START,
+                CalendarDatePickerTestTags.RANGE_TEXT_FIELD_END,
+            ).forEach { tag ->
+                onNodeWithTag(tag).performClick()
+                waitForIdle()
+                onNodeWithTag(tag).assertIsFocused()
+
+                expandRequests.clear()
+                onNodeWithTag(tag).performClick()
+                waitForIdle()
+
+                onNodeWithTag(tag).assertIsFocused()
+                assertEquals(listOf(true), expandRequests.distinct(), "Field: $tag")
+            }
+        }
 }

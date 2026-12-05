@@ -17,6 +17,9 @@
 package com.gabrieldrn.carbon.datepicker
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -26,11 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -88,6 +94,9 @@ internal fun CalendarRangeDatePickerField(
         mutableStateOf(typography.bodyCompact01.copy(color = fieldTextColor))
     }
 
+    val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
+    val expandMenu = remember { { currentOnExpandedChange(true) } }
+
     BasicTextField(
         value = value,
         onValueChange = onFieldValueChange,
@@ -101,6 +110,7 @@ internal fun CalendarRangeDatePickerField(
                         .onFocusEvent {
                             if (it.isFocused) onExpandedChange(true)
                         }
+                        .expandOnTap(enabled = interactiveIcon, onTap = expandMenu)
                         .semantics(mergeDescendants = true) {
                             requestFocus {
                                 onExpandedChange(true)
@@ -171,6 +181,26 @@ internal fun CalendarRangeDatePickerField(
         )
     )
 }
+
+/**
+ * Calls [onTap] on every tap on the field, when [enabled].
+ *
+ * Focusing the field opens the calendar menu only once: tapping a field that is already focused
+ * doesn't emit a new focus event, so once the menu is dismissed it couldn't be reopened by tapping
+ * the field again. The tap is observed in the [PointerEventPass.Initial] pass without being
+ * consumed, leaving the text field's own gesture handling untouched.
+ */
+private fun Modifier.expandOnTap(enabled: Boolean, onTap: () -> Unit): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(pass = PointerEventPass.Initial)
+                if (waitForUpOrCancellation(pass = PointerEventPass.Initial) != null) onTap()
+            }
+        }
+    }
 
 /**
  * A non-interactive calendar icon shown in the state-icon slot of a range date field on
