@@ -18,22 +18,22 @@ jobs:
     name: Build Carbon library module
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Official Gradle Wrapper Validation Action
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -51,16 +51,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -73,7 +73,7 @@ jobs:
       # Make sure we always run this upload task,
       # because the previous step will fail if there are findings.
       - name: Upload SARIF to GitHub using the upload-sarif action
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: carbon/build/reports/detekt/detekt.sarif
@@ -85,16 +85,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -107,7 +107,7 @@ jobs:
       # Make sure we always run this upload task,
       # because the previous step will fail if there are findings.
       - name: Upload SARIF to GitHub using the upload-sarif action
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: carbon-common/build/reports/detekt/detekt.sarif
@@ -117,16 +117,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -139,7 +139,7 @@ jobs:
       # Make sure we always run this upload task,
       # because the previous step will fail if there are findings.
       - name: Upload SARIF to GitHub using the upload-sarif action
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: carbon-test/build/reports/detekt/detekt.sarif
@@ -149,16 +149,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -171,7 +171,7 @@ jobs:
       # Make sure we always run this upload task,
       # because the previous step will fail if there are findings.
       - name: Upload SARIF to GitHub using the upload-sarif action
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: catalog/build/reports/detekt/detekt.sarif
@@ -181,16 +181,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -208,10 +208,10 @@ jobs:
         api-level: [ 23, 34 ]
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
@@ -223,7 +223,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -239,7 +239,7 @@ jobs:
           script: ./gradlew connectedAndroidDeviceTest
 
       - name: Tests reporting
-        uses: mikepenz/action-junit-report@v5
+        uses: mikepenz/action-junit-report@v6
         if: success() || failure()
         with:
           report_paths: '**/androidTest-results/**/*.xml'
@@ -253,7 +253,7 @@ jobs:
     runs-on: macos-26
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Select Xcode 26 (iOS 26 SDK)
         uses: maxim-lobanov/setup-xcode@v1
@@ -261,16 +261,16 @@ jobs:
           xcode-version: latest-stable
 
       - name: Official Gradle Wrapper Validation Action
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -278,7 +278,7 @@ jobs:
             ~/.gradle/wrapper
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Grant execute permission for gradlew script
         run: chmod +x gradlew
@@ -292,7 +292,7 @@ jobs:
         run: ./gradlew iosSimulatorArm64Test
 
       - name: Tests reporting
-        uses: mikepenz/action-junit-report@v5
+        uses: mikepenz/action-junit-report@v6
         if: success() || failure()
         with:
           report_paths: '**/test-results/iosSimulatorArm64Test/**/*.xml'
@@ -303,16 +303,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -323,7 +323,7 @@ jobs:
         run: ./gradlew desktopTest
 
       - name: Tests reporting
-        uses: mikepenz/action-junit-report@v5
+        uses: mikepenz/action-junit-report@v6
         if: success() || failure()
         with:
           report_paths: '**/test-results/desktopTest/**/*.xml'
@@ -334,16 +334,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |
@@ -354,7 +354,7 @@ jobs:
         run: ./gradlew wasmJsTest
 
       - name: Tests reporting
-        uses: mikepenz/action-junit-report@v5
+        uses: mikepenz/action-junit-report@v6
         if: success() || failure()
         with:
           report_paths: '**/test-results/wasmJsBrowserTest/**/*.xml'
@@ -365,19 +365,19 @@ jobs:
     runs-on: ubuntu-latest
     needs: lib-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: adopt
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           key: ${{ runner.os }}-gradle-${{ github.run_id }}
           path: |

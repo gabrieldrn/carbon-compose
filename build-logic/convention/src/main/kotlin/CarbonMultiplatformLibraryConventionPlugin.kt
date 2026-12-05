@@ -44,7 +44,11 @@ class CarbonMultiplatformLibraryConventionPlugin : Plugin<Project> {
 
         extensions.configure<KotlinMultiplatformExtension> {
             configure<KotlinMultiplatformAndroidLibraryTarget> {
-                compileSdk = Constants.Versions.COMPILE_SDK
+                compileSdk {
+                    version = release(Constants.Versions.COMPILE_SDK) {
+                        minorApiLevel = Constants.Versions.COMPILE_SDK_MINOR
+                    }
+                }
                 minSdk = Constants.Versions.MIN_SDK
 
                 androidResources {

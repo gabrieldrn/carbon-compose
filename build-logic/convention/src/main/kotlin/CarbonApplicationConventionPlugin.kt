@@ -30,7 +30,11 @@ class CarbonApplicationConventionPlugin : Plugin<Project> {
         }
 
         extensions.configure<ApplicationExtension> {
-            compileSdk = Constants.Versions.COMPILE_SDK
+            compileSdk {
+                version = release(Constants.Versions.COMPILE_SDK) {
+                    minorApiLevel = Constants.Versions.COMPILE_SDK_MINOR
+                }
+            }
 
             defaultConfig {
                 targetSdk = Constants.Versions.COMPILE_SDK

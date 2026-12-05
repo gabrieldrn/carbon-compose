@@ -16,6 +16,9 @@ kotlin {
         namespace = "com.gabrieldrn.carbon.common"
     }
 
+    // Required for Compose UI tests on wasmJs (CMP-4906).
+    wasmJs { binaries.executable() }
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.compose.foundation)
