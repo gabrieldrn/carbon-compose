@@ -16,15 +16,12 @@
 
 package com.gabrieldrn.carbon.datepicker
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -33,37 +30,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusEvent
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.requestFocus
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
-import com.gabrieldrn.carbon.Carbon
 import com.gabrieldrn.carbon.CarbonDesignSystem
-import com.gabrieldrn.carbon.common.semantics.readOnly
 import com.gabrieldrn.carbon.foundation.misc.Adaptation
 import com.gabrieldrn.carbon.foundation.misc.LocalCarbonAdaptation
 import com.gabrieldrn.carbon.foundation.spacing.SpacingScale
-import com.gabrieldrn.carbon.icons.calendarIcon
-import com.gabrieldrn.carbon.textinput.ClickableTrailingIcon
-import com.gabrieldrn.carbon.textinput.InputStateIcon
 import com.gabrieldrn.carbon.textinput.TextInputColors
 import com.gabrieldrn.carbon.textinput.TextInputState
-import com.gabrieldrn.carbon.textinput.inputDecorator
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.format.DayOfWeekNames
 import kotlinx.datetime.format.char
@@ -154,7 +127,7 @@ public fun <T> CalendarRangeDatePicker(
 
     @Composable
     fun StartField(fieldModifier: Modifier) {
-        RangeDateField(
+        CalendarRangeDatePickerField(
             value = startValue,
             label = startLabel,
             placeholderText = startPlaceholderText,
@@ -185,7 +158,7 @@ public fun <T> CalendarRangeDatePicker(
 
     @Composable
     fun EndField(fieldModifier: Modifier) {
-        RangeDateField(
+        CalendarRangeDatePickerField(
             value = endValue,
             label = endLabel,
             placeholderText = endPlaceholderText,
@@ -220,177 +193,6 @@ public fun <T> CalendarRangeDatePicker(
             StartField(Modifier.weight(1f))
             EndField(Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun RangeDateField(
-    value: String,
-    label: String,
-    placeholderText: String,
-    helperText: String,
-    onFieldValueChange: (String) -> Unit,
-    inputState: TextInputState,
-    colors: TextInputColors,
-    interactiveIcon: Boolean,
-    keyboardOptions: KeyboardOptions,
-    keyboardActions: KeyboardActions,
-    interactionSource: MutableInteractionSource,
-    onExpandedChange: (Boolean) -> Unit,
-    testTag: String,
-    popup: @Composable () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val theme = Carbon.theme
-    val typography = Carbon.typography
-
-    val fieldTextColor by colors.fieldTextColor(state = inputState)
-    val fieldTextStyle by remember(fieldTextColor) {
-        mutableStateOf(typography.bodyCompact01.copy(color = fieldTextColor))
-    }
-
-    BasicTextField(
-        value = value,
-        onValueChange = onFieldValueChange,
-        modifier = modifier
-            .testTag(testTag)
-            .then(
-                when (inputState) {
-                    TextInputState.Enabled,
-                    TextInputState.Warning,
-                    TextInputState.Error -> Modifier
-                        .onFocusEvent {
-                            if (it.isFocused) onExpandedChange(true)
-                        }
-                        .semantics(mergeDescendants = true) {
-                            requestFocus {
-                                onExpandedChange(true)
-                                true
-                            }
-                        }
-                    TextInputState.Disabled -> Modifier.semantics {
-                        role = Role.ValuePicker
-                        disabled()
-                    }
-                    TextInputState.ReadOnly -> Modifier.readOnly(
-                        role = Role.ValuePicker,
-                        interactionSource = interactionSource,
-                        mergeDescendants = true
-                    )
-                }
-            ),
-        enabled = inputState != TextInputState.Disabled,
-        readOnly = inputState == TextInputState.ReadOnly,
-        textStyle = fieldTextStyle,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        singleLine = true,
-        maxLines = 1,
-        minLines = 1,
-        interactionSource = interactionSource,
-        cursorBrush = SolidColor(fieldTextColor),
-        decorationBox = inputDecorator(
-            label = label,
-            value = value,
-            placeholderText = placeholderText,
-            helperText = helperText,
-            state = inputState,
-            theme = theme,
-            colors = colors,
-            singleLine = true,
-            interactionSource = interactionSource,
-            counter = null,
-            // On non-touchscreen adaptations the calendar icon is placed in the (non-interactive)
-            // state-icon slot instead of a trailing IconButton. This mirrors the dropdown field's
-            // chevron spacing and frees horizontal room for the editable date value.
-            stateIcon = if (interactiveIcon) {
-                { InputStateIcon(state = inputState) }
-            } else {
-                {
-                    if (inputState == TextInputState.Error ||
-                        inputState == TextInputState.Warning
-                    ) {
-                        InputStateIcon(state = inputState)
-                    } else {
-                        StaticCalendarIcon(isEnabled = inputState != TextInputState.Disabled)
-                    }
-                }
-            },
-            trailingIcon = if (interactiveIcon) {
-                {
-                    ClickableTrailingIcon(
-                        icon = calendarIcon,
-                        isEnabled = inputState != TextInputState.Disabled &&
-                            inputState != TextInputState.ReadOnly,
-                        onClick = { onExpandedChange(true) }
-                    )
-                }
-            } else {
-                null
-            },
-            popup = popup
-        )
-    )
-}
-
-/**
- * A non-interactive calendar icon shown in the state-icon slot of a range date field on
- * non-touchscreen adaptations, where the calendar menu is opened by focusing the field rather than
- * tapping the icon. The enclosing field slot already provides the surrounding spacing.
- */
-@Composable
-private fun StaticCalendarIcon(isEnabled: Boolean) {
-    Image(
-        painter = rememberVectorPainter(calendarIcon),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(
-            if (isEnabled) Carbon.theme.iconPrimary else Carbon.theme.iconDisabled
-        ),
-        modifier = Modifier.size(16.dp)
-    )
-}
-
-@Composable
-private fun <T> RangeCalendarPopup(
-    datePickerState: CalendarRangeDatePickerState<T>,
-    calendar: CalendarMenuData<T>,
-    dayOfWeekNames: DayOfWeekNames,
-    onExpandedChange: (Boolean) -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    Popup(
-        popupPositionProvider = object : PopupPositionProvider {
-            override fun calculatePosition(
-                anchorBounds: IntRect,
-                windowSize: IntSize,
-                layoutDirection: LayoutDirection,
-                popupContentSize: IntSize
-            ): IntOffset = IntOffset(
-                x = anchorBounds.left,
-                y = anchorBounds.top + anchorBounds.height
-            )
-        },
-        onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true),
-    ) {
-        CalendarMenu(
-            calendar = calendar,
-            today = datePickerState.today,
-            selectableDates = datePickerState.selectableDates,
-            onDayClicked = {
-                if (datePickerState.onDaySelected(it)) {
-                    onExpandedChange(false)
-                }
-            },
-            onLoadPreviousMonth = datePickerState::onLoadPreviousMonth,
-            onLoadNextMonth = datePickerState::onLoadNextMonth,
-            onLoadPreviousYear = datePickerState::onLoadPreviousYear,
-            onLoadNextYear = datePickerState::onLoadNextYear,
-            dayOfWeekNames = dayOfWeekNames,
-            rangeRoleProvider = datePickerState::rangeRoleOf,
-            onDayHovered = { datePickerState.previewEndDate = it },
-            modifier = Modifier.testTag(CalendarDatePickerTestTags.RANGE_MENU)
-        )
     }
 }
 
