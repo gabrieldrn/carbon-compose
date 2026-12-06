@@ -19,6 +19,7 @@
 package com.gabrieldrn.carbon
 
 import co.touchlab.kermit.Logger
+import kotlin.reflect.typeOf
 
 /*
 These methods are mainly used for compose UI testing to optimize the execution time of the tests.
@@ -28,17 +29,25 @@ in the same activity. This requires to use mutable states at class level to stor
 it's not ideal but it's a trade-off between execution time and code readability.
  */
 
-const val PARAMTRZD_DEPRECATION_MESSAGE =
-    "This parameterization method is deprecated, use the common forEachParameter method instead."
-const val PARAMTRZD_DEPRECATION_REPLACE = "forEachParameter"
+inline fun <reified A> forEachParameter(
+    aValues: Array<A>,
+    block: (A) -> Unit
+) {
+    val aTypeName = typeOf<A>()
 
-inline fun <reified A : Any, reified B : Any> forEachParameter(
+    aValues.forEach { a ->
+        Logger.d("$aTypeName: $a")
+        block(a)
+    }
+}
+
+inline fun <reified A, reified B> forEachParameter(
     aValues: Array<A>,
     bValues: Array<B>,
     block: (A, B) -> Unit
 ) {
-    val aTypeName = A::class.simpleName
-    val bTypeName = B::class.simpleName
+    val aTypeName = typeOf<A>()
+    val bTypeName = typeOf<B>()
 
     aValues.forEach { a ->
         bValues.forEach { b ->
@@ -48,15 +57,15 @@ inline fun <reified A : Any, reified B : Any> forEachParameter(
     }
 }
 
-inline fun <reified A : Any, reified B : Any, reified C : Any> forEachParameter(
+inline fun <reified A, reified B, reified C> forEachParameter(
     aValues: Array<A>,
     bValues: Array<B>,
     cValues: Array<C>,
     block: (A, B, C) -> Unit
 ) {
-    val aTypeName = A::class.simpleName
-    val bTypeName = B::class.simpleName
-    val cTypeName = C::class.simpleName
+    val aTypeName = typeOf<A>()
+    val bTypeName = typeOf<B>()
+    val cTypeName = typeOf<C>()
     aValues.forEach { a ->
         bValues.forEach { b ->
             cValues.forEach { c ->
@@ -67,17 +76,17 @@ inline fun <reified A : Any, reified B : Any, reified C : Any> forEachParameter(
     }
 }
 
-inline fun <reified A : Any, reified B : Any, reified C : Any, reified D : Any> forEachParameter(
+inline fun <reified A, reified B, reified C, reified D> forEachParameter(
     aValues: Array<A>,
     bValues: Array<B>,
     cValues: Array<C>,
     dValues: Array<D>,
     block: (A, B, C, D) -> Unit
 ) {
-    val aTypeName = A::class.simpleName
-    val bTypeName = B::class.simpleName
-    val cTypeName = C::class.simpleName
-    val dTypeName = D::class.simpleName
+    val aTypeName = typeOf<A>()
+    val bTypeName = typeOf<B>()
+    val cTypeName = typeOf<C>()
+    val dTypeName = typeOf<D>()
 
     aValues.forEach { a ->
         bValues.forEach { b ->
@@ -91,7 +100,7 @@ inline fun <reified A : Any, reified B : Any, reified C : Any, reified D : Any> 
     }
 }
 
-inline fun <reified A : Any, reified B : Any, reified C : Any, reified D : Any, reified E : Any>
+inline fun <reified A, reified B, reified C, reified D, reified E>
     forEachParameter(
     aValues: Array<A>,
     bValues: Array<B>,
@@ -100,11 +109,11 @@ inline fun <reified A : Any, reified B : Any, reified C : Any, reified D : Any, 
     eValues: Array<E>,
     block: (A, B, C, D, E) -> Unit
 ) {
-    val aTypeName = A::class.simpleName
-    val bTypeName = B::class.simpleName
-    val cTypeName = C::class.simpleName
-    val dTypeName = D::class.simpleName
-    val eTypeName = E::class.simpleName
+    val aTypeName = typeOf<A>()
+    val bTypeName = typeOf<B>()
+    val cTypeName = typeOf<C>()
+    val dTypeName = typeOf<D>()
+    val eTypeName = typeOf<E>()
 
     aValues.forEach { a ->
         bValues.forEach { b ->
