@@ -31,7 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import co.touchlab.kermit.Logger
 import com.gabrieldrn.carbon.AndroidExcluded
 import com.gabrieldrn.carbon.CarbonDesignSystem

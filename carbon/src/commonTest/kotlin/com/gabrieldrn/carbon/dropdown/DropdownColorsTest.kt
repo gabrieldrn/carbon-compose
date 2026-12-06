@@ -22,7 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ComposeUiTest
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.gabrieldrn.carbon.BaseColorsTest
 import com.gabrieldrn.carbon.CarbonDesignSystem
 import com.gabrieldrn.carbon.dropdown.base.DropdownColors
@@ -59,16 +59,12 @@ class DropdownColorsTest : BaseColorsTest() {
         expectedColors: Map<Any, Any>,
         actual: @Composable (state: DropdownInteractiveState) -> Color
     ) {
-        var result by mutableStateOf(Color.Unspecified)
-
         forAllLayersAndStates(
             statesUnderTest = interactiveStates.values
         ) { state, layer ->
-            result = actual(state)
-
             assertEquals(
                 expected = expectedColors.getColorByStateAndLayer(state, layer),
-                actual = result,
+                actual = actual(state),
                 message = "State: $state, Layer: $layer"
             )
         }
@@ -112,8 +108,6 @@ class DropdownColorsTest : BaseColorsTest() {
     @Test
     fun dropdownColors_menuOptionBorderColor_colorsAreCorrect() = runComposeUiTest {
         forAllLayers { layer ->
-            dropdownColors = DropdownColors.colors()
-
             assertEquals(
                 expected = when (layer) {
                     Layer.Layer00 -> theme.borderSubtle01
@@ -121,7 +115,7 @@ class DropdownColorsTest : BaseColorsTest() {
                     Layer.Layer02 -> theme.borderSubtle03
                     Layer.Layer03 -> theme.borderSubtle03
                 },
-                actual = dropdownColors!!.menuOptionBorderColor,
+                actual = DropdownColors.colors().menuOptionBorderColor,
                 message = "Layer: $layer"
             )
         }
@@ -215,8 +209,6 @@ class DropdownColorsTest : BaseColorsTest() {
 
     @Test
     fun dropdownColors_menuOptionBackground_colorsAreCorrect() = runComposeUiTest {
-        var result by mutableStateOf(Color.Unspecified)
-
         val expectedResults = mapOf(
             Triple(false, false, false) to { Color.Transparent },
             Triple(false, false, true) to { layer: Layer -> theme.layerActiveColor(layer) },
@@ -233,7 +225,7 @@ class DropdownColorsTest : BaseColorsTest() {
             statesUnderTest2 = listOf(true, false),
             statesUnderTest3 = listOf(true, false),
         ) { isSelected, isHovered, isActive, layer ->
-            result = DropdownColors
+            val result = DropdownColors
                 .colors()
                 .menuOptionBackground(
                     isSelected = isSelected,
@@ -252,13 +244,11 @@ class DropdownColorsTest : BaseColorsTest() {
 
     @Test
     fun dropdownColors_menuOptionTextColor_colorsAreCorrect() = runComposeUiTest {
-        var result by mutableStateOf(Color.Unspecified)
-
         forAllLayersAndStates(
             statesUnderTest1 = listOf(true, false),
             statesUnderTest2 = listOf(true, false)
         ) { isEnabled, isSelected, layer ->
-            result = DropdownColors.colors().menuOptionTextColor(
+            val result = DropdownColors.colors().menuOptionTextColor(
                 isEnabled = isEnabled,
                 isSelected = isSelected
             ).value

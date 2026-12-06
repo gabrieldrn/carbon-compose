@@ -28,7 +28,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
 
 class ReadOnlyTest {

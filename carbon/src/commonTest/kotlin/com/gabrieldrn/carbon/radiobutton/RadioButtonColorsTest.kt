@@ -18,7 +18,7 @@ package com.gabrieldrn.carbon.radiobutton
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.gabrieldrn.carbon.common.BaseSelectableColorsTest
 import com.gabrieldrn.carbon.common.selectable.SelectableInteractiveState
 import kotlin.test.Test
