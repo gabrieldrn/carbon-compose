@@ -7,9 +7,9 @@ By participating in this project, you agree to abide by the [Code of Conduct](ht
 ## How to Contribute
 
 ### Requirements
-- All code must be written and/or thoroughly validated by human contributors.
-- Automated/AI-generated/AI-managed PRs without human validation will be closed.
+- All code must follow project code style.
 - Contributors must be able to discuss and iterate on their implementations.
+- As a matter to being respectful to each other, discussions/comments written by a human must be answered by a human.
 
 ### Reporting Bugs
 If you find a bug, please report it by opening a new issue. When reporting a bug, please provide as much detail as possible:
