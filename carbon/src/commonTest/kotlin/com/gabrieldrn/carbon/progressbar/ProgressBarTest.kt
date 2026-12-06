@@ -24,8 +24,6 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import com.gabrieldrn.carbon.CarbonDesignSystem
-import com.gabrieldrn.carbon.PARAMTRZD_DEPRECATION_MESSAGE
-import com.gabrieldrn.carbon.PARAMTRZD_DEPRECATION_REPLACE
 import com.gabrieldrn.carbon.icons.checkmarkFilledIcon
 import com.gabrieldrn.carbon.icons.errorFilledIcon
 import kotlin.test.Test
@@ -144,23 +142,13 @@ class ProgressBarTest {
         }
     }
 
-    @Suppress("NestedBlockDepth")
-    @Deprecated(
-        message = PARAMTRZD_DEPRECATION_MESSAGE,
-        level = DeprecationLevel.WARNING,
-        replaceWith = ReplaceWith(PARAMTRZD_DEPRECATION_REPLACE)
-    )
     private fun forEachParameter(
         testBlock: (String?, String?, Boolean, ProgressBarState) -> Unit
-    ) {
-        listOf("Label", null).forEach { labelText ->
-            listOf("Helper", null).forEach { helperText ->
-                listOf(false, true).forEach { inlined ->
-                    ProgressBarState.entries.forEach { state ->
-                        testBlock(labelText, helperText, inlined, state)
-                    }
-                }
-            }
-        }
-    }
+    ) = com.gabrieldrn.carbon.forEachParameter(
+        aValues = arrayOf("Label", null),
+        bValues = arrayOf("Helper", null),
+        cValues = arrayOf(false, true),
+        dValues = ProgressBarState.entries.toTypedArray(),
+        block = testBlock
+    )
 }

@@ -30,8 +30,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import com.gabrieldrn.carbon.CarbonDesignSystem
-import com.gabrieldrn.carbon.PARAMTRZD_DEPRECATION_MESSAGE
-import com.gabrieldrn.carbon.PARAMTRZD_DEPRECATION_REPLACE
 import kotlin.test.Test
 
 class ReadOnlyTagTest {
@@ -79,25 +77,13 @@ class ReadOnlyTagTest {
         }
     }
 
-    @Suppress("NestedBlockDepth")
-    @Deprecated(
-        message = PARAMTRZD_DEPRECATION_MESSAGE,
-        level = DeprecationLevel.WARNING,
-        replaceWith = ReplaceWith(PARAMTRZD_DEPRECATION_REPLACE)
-    )
     private fun forEachParameter(
         testBlock: (String, (@Composable () -> Painter)?, TagType, TagSize) -> Unit
-    ) {
-        val painterLambda = @Composable { ColorPainter(Color.Black) }
-
-        arrayOf("", "Tag").forEach { text ->
-            arrayOf(null, painterLambda).forEach { painter ->
-                TagType.entries.forEach { type ->
-                    TagSize.entries.forEach { size ->
-                        testBlock(text, painter, type, size)
-                    }
-                }
-            }
-        }
-    }
+    ) = com.gabrieldrn.carbon.forEachParameter(
+        aValues = arrayOf("", "Tag"),
+        bValues = arrayOf(null, @Composable { ColorPainter(Color.Black) }),
+        cValues = TagType.entries.toTypedArray(),
+        dValues = TagSize.entries.toTypedArray(),
+        block = testBlock
+    )
 }
