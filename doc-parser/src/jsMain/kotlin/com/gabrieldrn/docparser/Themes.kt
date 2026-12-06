@@ -128,6 +128,69 @@ fun Map<String, Any>.formatToString(): String {
 }
 
 /**
+ * Regroups every color token of the [themeName] theme, including component and AI tokens grouped
+ * into sub-objects.
+ */
+fun buildThemeTokens(themeName: String): Map<String, Any> {
+    val themeObject = carbonThemes[themeName]
+    var themeTokens = entries(themeObject)
+        .associate { it[0] as String to it[1] }
+        .filter { (_, v) -> v is String }
+        .filterAndFormatTokens()
+
+    // region Move AI tokens to sub-objects
+
+    val aiTokens = themeTokens.filterKeys {
+        aiComponents.any { component -> it.hasCamelCasePrefix(component) }
+    }
+
+    val aiComponents = aiComponents
+        .associateWith { component ->
+            aiTokens.filterKeys { it.hasCamelCasePrefix(component) }
+        }
+        .mapKeys { (k, _) -> k + "Colors" }
+
+    // Remove AI tokens from the core tokens
+    themeTokens = themeTokens.filter {
+        !aiTokens.keys.contains(it.key)
+    }
+
+    // endregion
+
+    // region Get regular components tokens
+
+    // color reference in component for the white theme are mapped to "whiteTheme".
+    val themeNameForComponents = if (themeName == "white") "whiteTheme" else themeName
+
+    val components = componentsDeclarations
+        .associateWith { component ->
+            entries(carbonThemes[component][component])
+                .associate { it[0] as String to it[1] }
+                .mapValues { (k, v) ->
+                    val value = adjustedTokens[k]?.get(themeName) ?: v[themeNameForComponents]
+
+                    if (js("value === undefined") as Boolean) {
+                        missingTokens[k]?.get(themeName)
+                            ?: error("Missing token for $k in $themeName")
+                    } else {
+                        value as String
+                    }
+                }
+                .filterAndFormatTokens()
+        }
+        .mapKeys { (k, _) -> k.replace("Tokens", "Colors") }
+
+    // endregion
+
+    return themeTokens
+        .toMutableMap<String, Any>()
+        .apply {
+            putAll(components)
+            putAll(aiComponents)
+        }
+}
+
+/**
  * Regroups every color token for each theme and component and extract them as JSON files.
  *
  * The JSON are written to the resources folder of the code-gen module to generate the theme classes
@@ -135,63 +198,7 @@ fun Map<String, Any>.formatToString(): String {
  */
 fun main() {
     themes.forEach { themeName ->
-        val themeObject = carbonThemes[themeName]
-        var themeTokens = entries(themeObject)
-            .associate { it[0] as String to it[1] }
-            .filter { (_, v) -> v is String }
-            .filterAndFormatTokens()
-
-        // region Move AI tokens to sub-objects
-
-        val aiTokens = themeTokens.filterKeys {
-            aiComponents.any { component -> it.hasCamelCasePrefix(component) }
-        }
-
-        val aiComponents = aiComponents
-            .associateWith { component ->
-                aiTokens.filterKeys { it.hasCamelCasePrefix(component) }
-            }
-            .mapKeys { (k, _) -> k + "Colors" }
-
-        // Remove AI tokens from the core tokens
-        themeTokens = themeTokens.filter {
-            !aiTokens.keys.contains(it.key)
-        }
-
-        // endregion
-
-        // region Get regular components tokens
-
-        // color reference in component for the white theme are mapped to "whiteTheme".
-        val themeNameForComponents = if (themeName == "white") "whiteTheme" else themeName
-
-        val components = componentsDeclarations
-            .associateWith { component ->
-                entries(carbonThemes[component][component])
-                    .associate { it[0] as String to it[1] }
-                    .mapValues { (k, v) ->
-                        val value = adjustedTokens[k]?.get(themeName) ?: v[themeNameForComponents]
-
-                        if (js("value === undefined") as Boolean) {
-                            missingTokens[k]?.get(themeName)
-                                ?: error("Missing token for $k in $themeName")
-                        } else {
-                            value as String
-                        }
-                    }
-                    .filterAndFormatTokens()
-            }
-            .mapKeys { (k, _) -> k.replace("Tokens", "Colors") }
-
-        // endregion
-
-        val asJson = themeTokens
-            .toMutableMap<String, Any>()
-            .apply {
-                putAll(components)
-                putAll(aiComponents)
-            }
-            .formatToString()
+        val asJson = buildThemeTokens(themeName).formatToString()
 
         fs.writeFile(
             "../../../../code-gen/src/main/resources/$themeName.json",
