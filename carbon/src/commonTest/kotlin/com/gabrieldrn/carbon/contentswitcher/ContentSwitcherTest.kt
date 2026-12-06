@@ -194,7 +194,7 @@ class ContentSwitcherTest {
         fun ComposeUiTest.runGesturesAssertions() {
             onAllNodesWithTag(ContentSwitcherTestTags.BUTTON_CONTENT_ROOT)
                 .toList()
-                .onEachIndexed { index, node ->
+                .forEachIndexed { index, node ->
                     with(node) {
                         assert(
                             isSelectable() and
@@ -220,7 +220,7 @@ class ContentSwitcherTest {
                 useUnmergedTree = true
             )
                 .toList()
-                .onEachIndexed { index, node ->
+                .forEachIndexed { index, node ->
                     with(node) {
                         assert(
                             if (_isEnabled) {

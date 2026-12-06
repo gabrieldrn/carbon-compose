@@ -7,7 +7,7 @@ plugins {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "com.gabrieldrn.carbon.catalog"
 
         compilerOptions {
@@ -26,8 +26,6 @@ kotlin {
     }
 
     sourceSets {
-        val desktopMain by getting
-
         commonMain.dependencies {
             implementation(project(":carbon"))
 
@@ -56,8 +54,6 @@ kotlin {
         }
 
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
-
             implementation(libs.kotlinx.coroutines.swing)
         }
     }

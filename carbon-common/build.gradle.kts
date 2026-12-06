@@ -12,7 +12,7 @@ carbonLibrary {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "com.gabrieldrn.carbon.common"
     }
 
@@ -27,9 +27,6 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.compose.uiTest)
-        }
-        desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
         }
     }
 }

@@ -66,7 +66,7 @@ class TabListTest {
 
             onAllNodesWithTag(TabListTestTags.TAB_ROOT)
                 .toList()
-                .onEachIndexed { index, node ->
+                .forEachIndexed { index, node ->
                     val testTabItem = testTabItems[index]
                     if (testTabItem.enabled) {
                         node.assert(isFocusable())

@@ -258,7 +258,7 @@ private fun ParametersLayout(
     selectedLayer: Layer,
     displayLayerParameter: Boolean,
     onLayerSelected: (Layer) -> Unit,
-    content: @Composable ColumnScope.() -> Unit?,
+    content: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier
 ) {
     CarbonLayer {

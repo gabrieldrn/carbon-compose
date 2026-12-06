@@ -16,7 +16,7 @@ carbonLibrary {
 val generatedColorTokensDir = layout.buildDirectory.dir("generated/colorTokens/commonMain")
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "com.gabrieldrn.carbon"
 
         compilerOptions {
@@ -88,10 +88,6 @@ kotlin {
             dependencies {
                 implementation(libs.androidx.compose.ui.testManifest)
             }
-        }
-
-        desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
         }
     }
 

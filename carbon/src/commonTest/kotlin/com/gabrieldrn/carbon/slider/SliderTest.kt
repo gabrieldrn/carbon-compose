@@ -35,6 +35,7 @@ import androidx.compose.ui.test.swipeRight
 import com.gabrieldrn.carbon.CarbonDesignSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SliderTest {
 
@@ -150,7 +151,7 @@ class SliderTest {
 
         onNodeWithTag("slider").run {
             assertValueEquals("50.0")
-            performSemanticsAction(SemanticsActions.SetProgress) { it(70f) }
+            performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(70f)) }
             assertValueEquals("70.0")
             assert(
                 hasProgressBarRangeInfo(
