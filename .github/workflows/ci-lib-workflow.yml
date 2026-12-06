@@ -7,7 +7,7 @@ on:
       - '**.md'
       - 'docs/**'
   pull_request:
-    branches: [ '*' ]
+    branches: [ '**' ]
     paths-ignore:
       - '**.md'
       - 'docs/**'
