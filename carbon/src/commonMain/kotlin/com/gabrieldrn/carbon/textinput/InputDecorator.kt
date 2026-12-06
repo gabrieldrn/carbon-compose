@@ -49,6 +49,10 @@ import com.gabrieldrn.carbon.foundation.text.Text
 import com.gabrieldrn.carbon.icons.WarningAltFilledIcon
 import com.gabrieldrn.carbon.icons.WarningFilledIcon
 
+internal const val VALUE_BASED_INPUT_DEPRECATION_MESSAGE: String =
+    "The value/onValueChange overloads rely on Compose's deprecated value-based BasicTextField. " +
+        "Use the overload taking a TextFieldState instead (see rememberTextFieldState)."
+
 @Composable
 internal fun inputDecorator(
     label: String,

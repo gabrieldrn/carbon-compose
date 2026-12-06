@@ -16,6 +16,8 @@
 
 package com.gabrieldrn.carbon.textinput
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,10 +26,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.gabrieldrn.carbon.CarbonDesignSystem
 import com.gabrieldrn.carbon.icons.viewIcon
@@ -41,7 +45,7 @@ class PasswordInputTest {
     private val _viewIcon = viewIcon
     private val _viewOffIcon = viewOffIcon
 
-    private var _value by mutableStateOf("")
+    private val textFieldState = TextFieldState()
     private var _passwordHidden by mutableStateOf(false)
     private var _placeholderText by mutableStateOf("")
     private var _helperText by mutableStateOf("")
@@ -54,20 +58,19 @@ class PasswordInputTest {
             CarbonDesignSystem {
                 PasswordInput(
                     label = "Label",
-                    value = _value,
+                    textFieldState = textFieldState,
                     passwordHidden = _passwordHidden,
+                    onPasswordHiddenChange = {},
                     state = _state,
                     placeholderText = _placeholderText,
                     helperText = _helperText,
-                    onValueChange = {},
-                    onPasswordHiddenChange = {}
                 )
             }
         }
 
         forEachParameter { value, passwordHidden, placeholderText, helperText, state ->
 
-            _value = value
+            textFieldState.setTextAndPlaceCursorAtEnd(value)
             _passwordHidden = passwordHidden
             _placeholderText = placeholderText
             _helperText = helperText
@@ -92,9 +95,19 @@ class PasswordInputTest {
                 onNodeWithTag(TextInputTestTags.PLACEHOLDER, useUnmergedTree = true)
                     .assertDoesNotExist()
 
-                onNodeWithText(
-                    if (passwordHidden) exampleHiddenPassword else examplePassword
-                ).assertIsDisplayed()
+                // The secure field exposes the real text and reports obfuscation separately.
+                onNode(
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.Password),
+                    useUnmergedTree = true
+                )
+                    .assertIsDisplayed()
+                    .assert(hasText(examplePassword))
+                    .assert(
+                        SemanticsMatcher.expectValue(
+                            SemanticsProperties.IsPasswordObfuscated,
+                            passwordHidden
+                        )
+                    )
             }
 
             onNodeWithTag(TextInputTestTags.CLICKABLE_TRAILING_ICON, useUnmergedTree = true)
@@ -113,11 +126,12 @@ class PasswordInputTest {
     fun passwordInput_validateSemantics() = runComposeUiTest {
         setContent {
             CarbonDesignSystem {
-                TextInput(
+                PasswordInput(
                     // The label is not parameterized as it's a mandatory element.
                     label = "Label",
-                    value = _value,
-                    onValueChange = {},
+                    textFieldState = textFieldState,
+                    passwordHidden = _passwordHidden,
+                    onPasswordHiddenChange = {},
                     placeholderText = _placeholderText,
                     helperText = _helperText,
                     state = _state,
@@ -128,7 +142,7 @@ class PasswordInputTest {
 
         forEachParameter { value, passwordHidden, placeholderText, helperText, state ->
 
-            _value = value
+            textFieldState.setTextAndPlaceCursorAtEnd(value)
             _passwordHidden = passwordHidden
             _placeholderText = placeholderText
             _helperText = helperText
@@ -164,6 +178,5 @@ class PasswordInputTest {
 
     companion object {
         const val examplePassword = "S0mePa55word%"
-        const val exampleHiddenPassword = "•••••••••••••"
     }
 }

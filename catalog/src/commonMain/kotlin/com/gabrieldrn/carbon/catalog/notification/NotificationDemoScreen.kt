@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -62,23 +63,23 @@ fun NotificationDemoScreen(
 ) {
     var notificationStatus by remember { mutableStateOf(NotificationStatus.Success) }
     var highContrast by remember { mutableStateOf(false) }
-    var title by remember { mutableStateOf("Lorem ipsum") }
-    var body by remember {
-        mutableStateOf("Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
-    }
+    val titleState = rememberTextFieldState("Lorem ipsum")
+    val bodyState = rememberTextFieldState(
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+    )
+    val title = titleState.text.toString()
+    val body = bodyState.text.toString()
 
     val parametersContent: @Composable ColumnScope.(TabItem) -> Unit = {
         TextInput(
             label = "Title",
-            value = title,
-            onValueChange = { title = it },
+            textFieldState = titleState,
             placeholderText = "Enter a title"
         )
 
         TextArea(
             label = "Body",
-            value = body,
-            onValueChange = { body = it },
+            textFieldState = bodyState,
             placeholderText = "Enter a body"
         )
 
