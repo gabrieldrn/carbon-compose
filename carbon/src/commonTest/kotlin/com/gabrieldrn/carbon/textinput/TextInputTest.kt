@@ -16,6 +16,8 @@
 
 package com.gabrieldrn.carbon.textinput
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,19 +26,22 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.gabrieldrn.carbon.CarbonDesignSystem
 import com.gabrieldrn.carbon.test.semantics.isReadOnly
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class TextInputTest {
 
     private var _variant by mutableStateOf(TextInputVariant.INPUT)
-    private var _value by mutableStateOf("")
+    private val textFieldState = TextFieldState()
     private var _placeholderText by mutableStateOf("")
     private var _helperText by mutableStateOf("")
     private var _state by mutableStateOf(TextInputState.Enabled)
@@ -49,16 +54,14 @@ class TextInputTest {
                     TextInputVariant.INPUT -> TextInput(
                         // The label is not parameterized as it's a mandatory element.
                         label = "Label",
-                        value = _value,
-                        onValueChange = {},
+                        textFieldState = textFieldState,
                         placeholderText = _placeholderText,
                         helperText = _helperText,
                         state = _state,
                     )
                     TextInputVariant.AREA -> TextArea(
                         label = "Label",
-                        value = _value,
-                        onValueChange = {},
+                        textFieldState = textFieldState,
                         placeholderText = _placeholderText,
                         helperText = _helperText,
                         state = _state,
@@ -70,7 +73,7 @@ class TextInputTest {
         forEachParameter { variant, value, placeholderText, helperText, state ->
 
             _variant = variant
-            _value = value
+            textFieldState.setTextAndPlaceCursorAtEnd(value)
             _placeholderText = placeholderText
             _helperText = helperText
             _state = state
@@ -108,8 +111,7 @@ class TextInputTest {
                 TextInput(
                     // The label is not parameterized as it's a mandatory element.
                     label = "Label",
-                    value = _value,
-                    onValueChange = {},
+                    textFieldState = textFieldState,
                     placeholderText = _placeholderText,
                     helperText = _helperText,
                     state = _state,
@@ -121,7 +123,7 @@ class TextInputTest {
         forEachParameter { variant, value, placeholderText, helperText, state ->
 
             _variant = variant
-            _value = value
+            textFieldState.setTextAndPlaceCursorAtEnd(value)
             _placeholderText = placeholderText
             _helperText = helperText
             _state = state
@@ -141,6 +143,39 @@ class TextInputTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun textInput_typing_updatesTextFieldState() = runComposeUiTest {
+        val typedState = TextFieldState()
+
+        setContent {
+            CarbonDesignSystem {
+                TextInput(label = "Label", textFieldState = typedState)
+            }
+        }
+
+        onNode(hasSetTextAction()).performTextInput("Carbon")
+        waitForIdle()
+
+        assertEquals("Carbon", typedState.text.toString())
+    }
+
+    @Suppress("DEPRECATION")
+    @Test
+    fun textInput_deprecatedValueOverload_forwardsTypedText() = runComposeUiTest {
+        var value by mutableStateOf("")
+
+        setContent {
+            CarbonDesignSystem {
+                TextInput(label = "Label", value = value, onValueChange = { value = it })
+            }
+        }
+
+        onNode(hasSetTextAction()).performTextInput("Carbon")
+        waitForIdle()
+
+        assertEquals("Carbon", value)
     }
 
     private fun forEachParameter(

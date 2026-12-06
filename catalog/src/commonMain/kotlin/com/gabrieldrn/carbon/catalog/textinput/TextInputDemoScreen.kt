@@ -19,6 +19,11 @@ package com.gabrieldrn.carbon.catalog.textinput
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.maxLengthReject
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +69,7 @@ private enum class TextInputVariant(val label: String) {
 fun TextInputDemoScreen(modifier: Modifier = Modifier) {
 
     var textInputState by rememberSaveable { mutableStateOf(TextInputState.Enabled) }
-    var text by rememberSaveable { mutableStateOf("") }
+    val textFieldState = rememberTextFieldState()
     var passwordHidden by rememberSaveable { mutableStateOf(true) }
     var useCounter by rememberSaveable { mutableStateOf(false) }
 
@@ -77,16 +82,15 @@ fun TextInputDemoScreen(modifier: Modifier = Modifier) {
 
             LaunchedEffect(variant) {
                 if (variant == TextInputVariant.PasswordInput) {
-                    text = ""
+                    textFieldState.clearText()
                 }
             }
 
             when (variant) {
                 TextInputVariant.PasswordInput -> PasswordInput(
                     label = "Password input",
-                    value = text,
+                    textFieldState = textFieldState,
                     passwordHidden = passwordHidden,
-                    onValueChange = { text = it },
                     onPasswordHiddenChange = { passwordHidden = it },
                     helperText = textInputState.name,
                     state = textInputState,
@@ -94,28 +98,22 @@ fun TextInputDemoScreen(modifier: Modifier = Modifier) {
                 )
                 TextInputVariant.TextArea if useCounter -> {
                     val limit = 1000
-                    val counter by remember(text) {
-                        mutableStateOf(text.count() to limit)
-                    }
 
                     TextArea(
                         label = "Text area ",
-                        value = text,
-                        onValueChange = {
-                            if (it.count() <= limit) { text = it }
-                        },
+                        textFieldState = textFieldState,
                         placeholderText = "Placeholder",
                         helperText = textInputState.name,
                         state = textInputState,
                         maxLines = 5,
-                        counter = counter,
+                        counter = textFieldState.text.length to limit,
+                        inputTransformation = InputTransformation.maxLengthReject(limit),
                         modifier = Modifier.focusRequester(focusRequester)
                     )
                 }
                 TextInputVariant.TextArea if !useCounter -> TextArea(
                     label = "Text area ",
-                    value = text,
-                    onValueChange = { text = it },
+                    textFieldState = textFieldState,
                     placeholderText = "Placeholder",
                     helperText = textInputState.name,
                     state = textInputState,
@@ -124,8 +122,7 @@ fun TextInputDemoScreen(modifier: Modifier = Modifier) {
                 )
                 else -> TextInput(
                     label = "Text input",
-                    value = text,
-                    onValueChange = { text = it },
+                    textFieldState = textFieldState,
                     placeholderText = "Placeholder",
                     helperText = textInputState.name,
                     state = textInputState,
@@ -147,14 +144,14 @@ fun TextInputDemoScreen(modifier: Modifier = Modifier) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Button(
                     label = "Lorem ipsum",
-                    onClick = { text = loremIpsum },
+                    onClick = { textFieldState.setTextAndPlaceCursorAtEnd(loremIpsum) },
                     iconPainter = painterResource(Res.drawable.ic_text_long_paragraph),
                     isEnabled = variant != TextInputVariant.PasswordInput,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(
                     iconPainter = painterResource(Res.drawable.ic_delete),
-                    onClick = { text = "" },
+                    onClick = { textFieldState.clearText() },
                     modifier = Modifier.padding(start = SpacingScale.spacing03)
                 )
             }

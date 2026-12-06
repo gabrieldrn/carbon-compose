@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -62,11 +64,14 @@ fun SliderDemoScreen(modifier: Modifier = Modifier) {
         mutableStateOf(sliderRangeStart.toFloat()..sliderRangeEnd.toFloat())
     }
 
-    var stepsStringValue by rememberSaveable {
-        mutableStateOf(INITIAL_STEPS.toString())
-    }
+    val stepsTextFieldState = rememberTextFieldState(INITIAL_STEPS.toString())
+    val parsedSteps = stepsTextFieldState.text.toString().toIntOrNull()
     var steps by rememberSaveable {
         mutableIntStateOf(INITIAL_STEPS)
+    }
+
+    LaunchedEffect(parsedSteps) {
+        if (parsedSteps != null) steps = parsedSteps
     }
 
     DemoScreen(
@@ -91,9 +96,8 @@ fun SliderDemoScreen(modifier: Modifier = Modifier) {
             }
         },
         demoParametersContent = {
-            var stepsInputState by rememberSaveable {
-                mutableStateOf(TextInputState.Enabled)
-            }
+            val stepsInputState =
+                if (parsedSteps == null) TextInputState.Error else TextInputState.Enabled
 
             FlowRow(
                 modifier = Modifier.padding(bottom = SpacingScale.spacing04),
@@ -117,16 +121,7 @@ fun SliderDemoScreen(modifier: Modifier = Modifier) {
 
             TextInput(
                 label = "Steps",
-                value = stepsStringValue,
-                onValueChange = {
-                    try {
-                        steps = it.toInt()
-                        stepsInputState = TextInputState.Enabled
-                    } catch (nfe: NumberFormatException) {
-                        stepsInputState = TextInputState.Error
-                    }
-                    stepsStringValue = it
-                },
+                textFieldState = stepsTextFieldState,
                 state = stepsInputState,
                 helperText =
                     if (stepsInputState == TextInputState.Error) {
