@@ -246,13 +246,13 @@ class AccordionTest {
 
         onAllNodesWithTag(AccordionTestTags.TITLE_CONTAINER)
             .toList()
-            .onEach { node -> node.performClick() }
+            .forEach { node -> node.performClick() }
 
         fun assertMarginWidth(expected: Dp) {
             onAllNodesWithTag(AccordionTestTags.MARGIN_RIGHT)
                 .assertCountEquals(2)
                 .toList()
-                .onEach { it.assertWidthIsEqualTo(expected) }
+                .forEach { it.assertWidthIsEqualTo(expected) }
         }
 
         // This condition can be false on mobile targets if their maximum screen width is smaller.
@@ -263,7 +263,7 @@ class AccordionTest {
         }
 
         if (containerWidth >= 420.dp) {
-            arrayOf(420.dp, 640.dp).onEach { constrainedWidth ->
+            arrayOf(420.dp, 640.dp).forEach { constrainedWidth ->
                 widthConstraint = constrainedWidth
 
                 assertMarginWidth(expected = SpacingScale.spacing10)

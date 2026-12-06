@@ -239,11 +239,10 @@ private fun buildRenamedCompatNode(
     model: Any,
 ): Node.CompatNode.Renamed {
     val newName = property.findAnnotation<RenamedToken>()!!.newName
-    model::class.memberProperties.firstOrNull { it.name == newName }
-        ?: error(
-            "Cannot resolve @RenamedToken('$newName') on '${property.name}': " +
-                "no sibling property named '$newName' found in model."
-        )
+    check(model::class.memberProperties.any { it.name == newName }) {
+        "Cannot resolve @RenamedToken('$newName') on '${property.name}': " +
+            "no sibling property named '$newName' found in model."
+    }
     return Node.CompatNode.Renamed(
         property = property,
         newName = newName,

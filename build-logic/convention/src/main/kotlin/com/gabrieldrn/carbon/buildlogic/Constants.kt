@@ -23,7 +23,8 @@ internal object Constants {
 
     object Versions {
         const val COMPILE_SDK = 37
-        const val MIN_SDK = 23
+        const val COMPILE_SDK_MINOR = 2
+        const val MIN_SDK = 24
 
         val JAVA = JavaVersion.VERSION_17
         val JVM = JvmTarget.JVM_17

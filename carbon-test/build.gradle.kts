@@ -12,9 +12,12 @@ carbonLibrary {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "com.gabrieldrn.carbon.test"
     }
+
+    // Required for Compose UI tests on wasmJs (CMP-4906).
+    wasmJs { binaries.executable() }
 
     sourceSets {
         commonMain.dependencies {
@@ -25,9 +28,6 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.compose.uiTest)
-        }
-        desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
         }
     }
 }

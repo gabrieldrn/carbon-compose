@@ -14,10 +14,8 @@ kotlin {
     }
 
     sourceSets {
-        val jsMain by getting {
-            dependencies {
-                implementation(npm("@carbon/themes", "11.75.0"))
-            }
+        jsMain.dependencies {
+            implementation(npm("@carbon/themes", "11.75.0"))
         }
     }
 }
