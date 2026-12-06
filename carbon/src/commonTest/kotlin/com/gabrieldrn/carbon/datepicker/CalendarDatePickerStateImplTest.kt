@@ -17,7 +17,7 @@
 package com.gabrieldrn.carbon.datepicker
 
 import androidx.compose.runtime.remember
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.format.char
 import kotlin.test.Test

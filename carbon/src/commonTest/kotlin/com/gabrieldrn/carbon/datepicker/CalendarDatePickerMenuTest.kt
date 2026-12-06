@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -31,7 +32,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import co.touchlab.kermit.Logger
 import com.gabrieldrn.carbon.AndroidExcluded
 import com.gabrieldrn.carbon.CarbonDesignSystem
@@ -119,9 +120,11 @@ class CalendarDatePickerMenuTest {
             Logger.d("Applying adaptation $it")
             adaptation = it
             runComposeUiTest(
-                effectContext = effectContext,
-                runTestContext = runTestContext,
-                testTimeout = testTimeout,
+                config = ComposeUiTestConfig(
+                    effectContext = effectContext,
+                    runTestContext = runTestContext,
+                    testTimeout = testTimeout,
+                ),
                 block = block,
             )
         }

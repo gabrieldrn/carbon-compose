@@ -18,7 +18,7 @@ package com.gabrieldrn.carbon.contentswitcher
 
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.gabrieldrn.carbon.contentswitcher.domain.rememberDisplayContentSwitcherButtonDividerState
 import kotlin.test.Test
 import kotlin.test.assertEquals

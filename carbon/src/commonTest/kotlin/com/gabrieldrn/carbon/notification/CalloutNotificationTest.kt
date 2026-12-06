@@ -23,7 +23,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.buildAnnotatedString
 import com.gabrieldrn.carbon.CarbonDesignSystem
 import com.gabrieldrn.carbon.forEachParameter

@@ -17,7 +17,7 @@
 package com.gabrieldrn.carbon.button
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.gabrieldrn.carbon.BaseColorsTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
