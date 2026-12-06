@@ -28,12 +28,8 @@ val themes = listOf("g10", "g90", "g100", "white")
 val componentsDeclarations = listOf("buttonTokens", "tagTokens", "notificationTokens")
 val aiComponents = listOf("ai", "chat")
 
-val missingTokens = mapOf(
-    "notificationActionHover" to mapOf(
-        "g90" to "#474747",
-        "g100" to "#333333",
-    )
-)
+// Tokens absent from @carbon/themes for some themes, keyed by token name then theme name.
+val missingTokens = emptyMap<String, Map<String, String>>()
 
 val adjustedTokens = mapOf(
     "buttonPrimaryHover" to mapOf(
@@ -164,7 +160,7 @@ fun buildThemeTokens(themeName: String): Map<String, Any> {
 
     val components = componentsDeclarations
         .associateWith { component ->
-            entries(carbonThemes[component][component])
+            entries(carbonThemes[component])
                 .associate { it[0] as String to it[1] }
                 .mapValues { (k, v) ->
                     val value = adjustedTokens[k]?.get(themeName) ?: v[themeNameForComponents]

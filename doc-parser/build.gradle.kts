@@ -16,7 +16,7 @@ kotlin {
 
     sourceSets {
         jsMain.dependencies {
-            implementation(npm("@carbon/themes", "11.75.0"))
+            implementation(npm("@carbon/themes", "11.87.0"))
         }
         jsTest.dependencies {
             implementation(libs.kotlin.test)
