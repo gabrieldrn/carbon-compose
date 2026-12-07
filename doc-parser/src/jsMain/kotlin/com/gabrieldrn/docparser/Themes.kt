@@ -28,37 +28,24 @@ val themes = listOf("g10", "g90", "g100", "white")
 val componentsDeclarations = listOf("buttonTokens", "tagTokens", "notificationTokens")
 val aiComponents = listOf("ai", "chat")
 
-// Tokens absent from @carbon/themes for some themes, keyed by token name then theme name.
+/**
+ * Fallback values for component tokens absent from `@carbon/themes` for some themes, keyed by token
+ * name then theme name.
+ *
+ * Empty since `@carbon/themes` 11.87.0, which provides every component token for every theme.
+ */
 val missingTokens = emptyMap<String, Map<String, String>>()
 
-val adjustedTokens = mapOf(
-    "buttonPrimaryHover" to mapOf(
-        "white" to "#0353E9",
-        "g10" to "#0353E9",
-        "g90" to "#0353E9",
-        "g100" to "#0353E9"
-    ),
-    "buttonSecondaryHover" to mapOf(
-        "white" to "#4C4C4C",
-        "g10" to "#4C4C4C",
-        "g90" to "#606060",
-        "g100" to "#606060"
-    ),
-    "buttonTertiaryHover" to mapOf(
-        "white" to "#0353E9",
-        "g10" to "#0353E9"
-    ),
-    "buttonDangerHover" to mapOf(
-        "white" to "#BA1B23",
-        "g10" to "#BA1B23",
-        "g90" to "#BA1B23",
-        "g100" to "#BA1B23"
-    ),
-    "buttonDisabled" to mapOf(
-        "g90" to "#6F6F6F",
-        "g100" to "#525252"
-    )
-)
+/**
+ * Corrections for component tokens whose `@carbon/themes` value doesn't match the official
+ * documentation, keyed by token name then theme name. Values take precedence over the package.
+ *
+ * Empty since `@carbon/themes` 11.87.0, which matches the documentation. Before updating the
+ * package, compare its values with
+ * [the website](https://carbondesignsystem.com/building-blocks/foundations/color/tokens#component-tokens)
+ * and add corrections here if needed.
+ */
+val adjustedTokens = emptyMap<String, Map<String, String>>()
 
 fun String.hasCamelCasePrefix(prefix: String) =
     equals(prefix, ignoreCase = false) ||

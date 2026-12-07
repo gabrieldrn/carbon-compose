@@ -143,21 +143,32 @@ class ThemesTest {
     }
 
     @Test
-    fun buildThemeTokens_adjustedTokens_overrideCarbonValues() {
-        adjustedTokens.forEach { (token, valuesByTheme) ->
-            valuesByTheme.forEach { (theme, expected) ->
-                assertEquals(
-                    expected = expected.formatColor(),
-                    actual = buildThemeTokens(theme).group("buttonColors")[token],
-                    message = "$token in $theme"
-                )
+    fun buildThemeTokens_buttonTokens_matchOfficialValues() {
+        // Values from https://carbondesignsystem.com/building-blocks/foundations/color/tokens#component-tokens
+        // Older @carbon/themes releases didn't match the website for these tokens and were
+        // corrected through `adjustedTokens`. If this test fails after a package update, compare
+        // with the website and add the needed corrections to `adjustedTokens`.
+        val expected = mapOf(
+            "buttonPrimaryHover" to listOf("#FF0050E6", "#FF0050E6", "#FF0050E6", "#FF0050E6"),
+            "buttonSecondaryHover" to listOf("#FF474747", "#FF474747", "#FF5E5E5E", "#FF5E5E5E"),
+            "buttonTertiaryHover" to listOf("#FF0050E6", "#FF0050E6", "#FFF4F4F4", "#FFF4F4F4"),
+            "buttonDangerHover" to listOf("#FFB81921", "#FFB81921", "#FFB81921", "#FFB81921"),
+            "buttonDisabled" to listOf("#FFC6C6C6", "#FFC6C6C6", "#4C8D8D8D", "#4C8D8D8D"),
+        )
+        val themeOrder = listOf("white", "g10", "g90", "g100")
+
+        themeOrder.forEachIndexed { index, theme ->
+            val buttonColors = buildThemeTokens(theme).group("buttonColors")
+            expected.forEach { (token, values) ->
+                assertEquals(values[index], buttonColors[token], "$token in $theme")
             }
         }
     }
 
     @Test
     fun buildThemeTokens_notificationActionHover_isDefinedForAllThemes() {
-        // Historically missing from @carbon/themes for dark themes.
+        // Missing from older @carbon/themes releases for dark themes, then provided through
+        // `missingTokens`.
         val expected = mapOf(
             "white" to "#FFFFFFFF",
             "g10" to "#FFFFFFFF",
