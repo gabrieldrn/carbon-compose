@@ -139,6 +139,12 @@ fun Catalog(
                     NavHost(
                         navController = navController,
                         graph = navGraph,
+                        enterTransition = { catalogEnterTransition() },
+                        exitTransition = { catalogExitTransition() },
+                        popEnterTransition = { catalogEnterTransition() },
+                        popExitTransition = { catalogExitTransition() },
+                        predictivePopEnterTransition = { catalogEnterTransition() },
+                        predictivePopExitTransition = { catalogExitTransition() },
                     )
                 }
             }

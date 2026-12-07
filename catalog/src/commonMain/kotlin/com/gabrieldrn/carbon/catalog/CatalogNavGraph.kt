@@ -17,6 +17,8 @@
 package com.gabrieldrn.carbon.catalog
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -36,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import com.gabrieldrn.carbon.catalog.BaseDestination.Companion.eq
@@ -60,22 +63,37 @@ val navigationExitSlideOutTransition =
 val navigationExitSlideOutInverseTransition =
     slideOutHorizontally(targetOffsetX = { -it }) + fadeOut() // right to left
 
-val deadEndEnterTransition = navigationEnterSlideInTransition
-val deadEndExitTransition = navigationExitSlideOutTransition
-
-fun AnimatedContentTransitionScope<NavBackStackEntry>.getEnterTransition() =
-    if (initialState.destination eq Destination.Home) {
-        navigationEnterSlideInTransition
-    } else {
-        navigationEnterSlideInInverseTransition
+/**
+ * Resolves the enter transition of the catalog's [NavHost], for both forward and backward
+ * navigation (including predictive back).
+ *
+ * Transitions are resolved here, at the [NavHost] level, rather than per destination: the
+ * [NavHost] only reads per-destination transitions for regular navigation, while predictive
+ * back always falls back to the [NavHost]'s own `predictivePop*` transitions. Defining them in a
+ * single place guarantees the same animation whether a back gesture is in progress or not.
+ */
+fun AnimatedContentTransitionScope<NavBackStackEntry>.catalogEnterTransition(): EnterTransition {
+    val target = targetState.destination
+    return when {
+        target eq Destination.Home -> navigationEnterScaleInTransition
+        target eq Destination.Settings -> navigationEnterSlideInTransition
+        initialState.destination eq Destination.Home -> navigationEnterSlideInTransition
+        else -> navigationEnterSlideInInverseTransition
     }
+}
 
-fun AnimatedContentTransitionScope<NavBackStackEntry>.getExitTransition() =
-    if (targetState.destination eq Destination.Home) {
-        navigationExitSlideOutTransition
-    } else {
-        navigationExitSlideOutInverseTransition
+/**
+ * Resolves the exit transition of the catalog's [NavHost]. See [catalogEnterTransition].
+ */
+fun AnimatedContentTransitionScope<NavBackStackEntry>.catalogExitTransition(): ExitTransition {
+    val initial = initialState.destination
+    return when {
+        initial eq Destination.Home -> navigationExitScaleOutTransition
+        initial eq Destination.Settings -> navigationExitSlideOutTransition
+        targetState.destination eq Destination.Home -> navigationExitSlideOutTransition
+        else -> navigationExitSlideOutInverseTransition
     }
+}
 
 @Composable
 fun Modifier.destinationRootPadding(
@@ -97,12 +115,8 @@ fun rememberNavGraph(
             .entries
             .filterNot { it.route.isEmpty() }
             .forEach { dest ->
-                when (dest) {
-                    Destination.Home -> composable(
-                        route = Destination.Home.route,
-                        enterTransition = { navigationEnterScaleInTransition },
-                        exitTransition = { navigationExitScaleOutTransition },
-                    ) {
+                if (dest == Destination.Home) {
+                    composable(route = Destination.Home.route) {
                         HomeScreen(
                             onTileClicked = { destination ->
                                 destination.route
@@ -112,32 +126,14 @@ fun rememberNavGraph(
                             onOpenLink = onOpenLink
                         )
                     }
-
-                    Destination.Settings -> composable(
-                        route = Destination.Settings.route,
-                        enterTransition = { deadEndEnterTransition },
-                        exitTransition = { deadEndExitTransition },
-                        content = {
-                            dest.content(
-                                Modifier
-                                    .destinationRootPadding()
-                                    .sizeIn(maxWidth = vertical_content_max_width)
-                            )
-                        }
-                    )
-
-                    else -> composable(
-                        route = dest.route,
-                        enterTransition = { getEnterTransition() },
-                        exitTransition = { getExitTransition() },
-                        content = {
-                            dest.content(
-                                Modifier
-                                    .destinationRootPadding()
-                                    .sizeIn(maxWidth = vertical_content_max_width)
-                            )
-                        }
-                    )
+                } else {
+                    composable(route = dest.route) {
+                        dest.content(
+                            Modifier
+                                .destinationRootPadding()
+                                .sizeIn(maxWidth = vertical_content_max_width)
+                        )
+                    }
                 }
             }
     }
