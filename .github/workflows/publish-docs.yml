@@ -23,34 +23,29 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: 3.x
-      - run: echo "cache_id=$(date --utc '+%V')" >> $GITHUB_ENV
-      - uses: actions/cache@v6
-        with:
-          key: mkdocs-material-${{ env.cache_id }}
-          path: .cache
-          restore-keys: |
-            mkdocs-material-
-      - run: pip install mkdocs-material
-      - name: Build MkDocs
-        run: mkdocs build
-
       - name: Build Dokka
-        run: |
-          ./gradlew dokkaGenerate
-          mkdir -p site/api
-          cp -r build/dokka/html/* site/api
+        run: ./gradlew dokkaGenerate
 
+      # The catalog is both published as a standalone app (/catalog/) and used by component pages
+      # to embed minimal demos (/catalog/index.html?embed=<route>).
       - name: Dist Catalog App
+        run: ./gradlew wasmJsBrowserDistribution --no-configuration-cache
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Build docs website
+        working-directory: docs
         run: |
-          ./gradlew wasmJsBrowserDistribution --no-configuration-cache
-          mkdir -p site/catalog
-          cp -r catalog/build/dist/wasmJs/productionExecutable/* site/catalog
+          npm ci
+          npm run catalog
+          npm run build
 
       - name: Deploy
         uses: JamesIves/github-pages-deploy-action@v4
         with:
-          folder: site
+          folder: docs/dist
           single-commit: true

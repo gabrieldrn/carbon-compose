@@ -1,0 +1,28 @@
+---
+title: Content switcher
+description: Content switchers allow users to toggle between two or more content sections within the same space on screen.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Content switchers allow users to toggle between two or more content sections within the same space on screen.
+
+<ComponentDemo route="contentswitcher" name="Content switcher" spec="content-switcher" />
+
+## Usage
+
+```kotlin
+val options = listOf("First", "Second", "Third")
+var selected by remember { mutableStateOf(options.first()) }
+
+ContentSwitcher(
+    options = options,
+    selectedOption = selected,
+    onOptionSelected = { selected = it },
+)
+```
+
+## API reference
+
+- [`ContentSwitcher`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.contentswitcher/-content-switcher.html)
+- [`IconContentSwitcher`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.contentswitcher/-icon-content-switcher.html)

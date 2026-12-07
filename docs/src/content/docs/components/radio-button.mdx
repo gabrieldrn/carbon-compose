@@ -1,0 +1,29 @@
+---
+title: Radio button
+description: Use radio buttons when you have a group of mutually exclusive choices and only one selection from the group is allowed.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Use radio buttons when you have a group of mutually exclusive choices and only one selection from the group is allowed.
+
+<ComponentDemo route="radiobutton" name="Radio button" spec="radio-button" />
+
+## Usage
+
+```kotlin
+val options = listOf("Option 1", "Option 2", "Option 3")
+var selected by remember { mutableStateOf(options.first()) }
+
+options.forEach { option ->
+    RadioButton(
+        selected = selected == option,
+        label = option,
+        onClick = { selected = option },
+    )
+}
+```
+
+## API reference
+
+- [`RadioButton`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.radiobutton/-radio-button.html)

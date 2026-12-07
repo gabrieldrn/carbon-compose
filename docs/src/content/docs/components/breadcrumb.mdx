@@ -1,0 +1,23 @@
+---
+title: Breadcrumb
+description: The breadcrumb is a secondary navigation pattern that helps a user understand the hierarchy among levels and navigate back through them.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+The breadcrumb is a secondary navigation pattern that helps a user understand the hierarchy among levels and navigate back through them.
+
+<ComponentDemo route="breadcrumb" name="Breadcrumb" spec="breadcrumb" />
+
+## Usage
+
+```kotlin
+Breadcrumb(
+    breadcrumbs = listOf(Breadcrumb("Home"), Breadcrumb("Components"), Breadcrumb("Breadcrumb")),
+    onBreadcrumbClick = { breadcrumb -> /* Navigate */ },
+)
+```
+
+## API reference
+
+- [`Breadcrumb`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.breadcrumb/-breadcrumb.html)

@@ -1,0 +1,200 @@
+---
+/**
+ * Embeds the minimal demo of a component, rendered by the Compose (wasm) catalog in a canvas.
+ *
+ * The catalog app is served under `<base>/catalog/`. When loaded with `?embed=<route>`, it renders
+ * only the minimal demo of the catalog destination matching `route`, then reports its content
+ * height so the frame can be resized to fit. The page theme (light/dark) is forwarded to the demo.
+ */
+interface Props {
+  /** Route of the component in the catalog (see `Destination.kt`). */
+  route: string;
+  /** Component name, used for accessibility labels. */
+  name: string;
+  /** Slug of the component on carbondesignsystem.com, e.g. `content-switcher`. */
+  spec?: string;
+}
+
+const { route, name, spec } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const embedSrc = `${base}/catalog/index.html?embed=${encodeURIComponent(route)}`;
+const fullDemoHref = `${base}/catalog/#${route}`;
+const specHref = spec ? `https://carbondesignsystem.com/components/${spec}/usage/` : undefined;
+---
+
+<figure class="carbon-demo not-content">
+  <div class="carbon-demo__stage">
+    <iframe
+      class="carbon-demo__frame"
+      title={`${name} demo`}
+      loading="lazy"
+      data-embed-src={embedSrc}></iframe>
+    <div class="carbon-demo__placeholder" aria-hidden="true">
+      <span class="carbon-demo__spinner"></span>
+      Loading demo…
+    </div>
+  </div>
+  <figcaption class="carbon-demo__toolbar">
+    <span class="carbon-demo__caption">Live demo · Compose for Web</span>
+    <span class="carbon-demo__actions">
+      {
+        specHref && (
+          <a class="carbon-demo__link" href={specHref} target="_blank" rel="noopener">
+            Carbon guidelines
+          </a>
+        )
+      }
+      <a class="carbon-demo__button" href={fullDemoHref} target="_blank" rel="noopener">
+        Open full demo
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path fill="currentColor" d="M13 14H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h5v1H3v10h10V8h1v5a1 1 0 0 1-1 1Z"></path>
+          <path fill="currentColor" d="M10 1v1h3.3L9 6.3l.7.7L14 2.7V6h1V1h-5Z"></path>
+        </svg>
+      </a>
+    </span>
+  </figcaption>
+</figure>
+
+<script>
+  type DemoMessage =
+    | { type: 'carbon-demo-height'; height: number }
+    | { type: 'carbon-demo-theme'; theme: string };
+
+  const FRAME_SELECTOR = '.carbon-demo__frame';
+
+  /** Maps the Starlight color scheme to a Carbon theme identifier understood by the catalog. */
+  const carbonTheme = () => (document.documentElement.dataset.theme === 'light' ? 'white' : 'g100');
+
+  const frames = () => Array.from(document.querySelectorAll<HTMLIFrameElement>(FRAME_SELECTOR));
+
+  // Sources are set from script so that the demo starts with the current page theme.
+  for (const frame of frames()) {
+    const src = frame.dataset.embedSrc;
+    if (!src) continue;
+    const url = new URL(src, window.location.href);
+    url.searchParams.set('theme', carbonTheme());
+    frame.src = url.toString();
+  }
+
+  // Resize frames to fit their demo content.
+  window.addEventListener('message', (event: MessageEvent<DemoMessage>) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data;
+    if (data?.type !== 'carbon-demo-height' || typeof data.height !== 'number') return;
+    const frame = frames().find((f) => f.contentWindow === event.source);
+    if (!frame) return;
+    frame.style.height = `${Math.ceil(data.height)}px`;
+    frame.closest('.carbon-demo')?.classList.add('is-ready');
+  });
+
+  // Forward theme switches to the demos.
+  new MutationObserver(() => {
+    const message: DemoMessage = { type: 'carbon-demo-theme', theme: carbonTheme() };
+    for (const frame of frames()) {
+      frame.contentWindow?.postMessage(message, window.location.origin);
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+
+<style>
+  .carbon-demo {
+    margin: 1.5rem 0;
+    border: 1px solid var(--sl-color-gray-5);
+  }
+
+  .carbon-demo__stage {
+    position: relative;
+    min-height: 6rem;
+    background: var(--carbon-demo-background);
+  }
+
+  .carbon-demo__frame {
+    display: block;
+    width: 100%;
+    height: 6rem;
+    border: 0;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  .carbon-demo.is-ready .carbon-demo__frame {
+    opacity: 1;
+  }
+
+  .carbon-demo__placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+
+  .carbon-demo.is-ready .carbon-demo__placeholder {
+    display: none;
+  }
+
+  .carbon-demo__spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--sl-color-gray-5);
+    border-top-color: var(--sl-color-accent);
+    border-radius: 50%;
+    animation: carbon-demo-spin 690ms linear infinite;
+  }
+
+  @keyframes carbon-demo-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .carbon-demo__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    padding-inline-start: 1rem;
+    font-size: var(--sl-text-sm);
+  }
+
+  .carbon-demo__caption {
+    color: var(--sl-color-gray-3);
+  }
+
+  .carbon-demo__actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .carbon-demo__link {
+    color: var(--sl-color-text-accent);
+  }
+
+  .carbon-demo__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 2rem;
+    min-height: 3rem;
+    padding: 0 1rem;
+    background: var(--carbon-button-primary);
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .carbon-demo__button:hover {
+    background: var(--carbon-button-primary-hover);
+  }
+
+  .carbon-demo__button:focus-visible {
+    outline: 2px solid var(--carbon-focus);
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 3px var(--sl-color-black);
+  }
+</style>

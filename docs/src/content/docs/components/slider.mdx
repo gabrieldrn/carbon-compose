@@ -1,0 +1,30 @@
+---
+title: Slider
+description: Sliders provide a visual indication of adjustable content, where the user can increase or decrease the value by moving the handle along a horizontal track.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Sliders provide a visual indication of adjustable content, where the user can increase or decrease the value by moving the handle along a horizontal track.
+
+<ComponentDemo route="slider" name="Slider" spec="slider" />
+
+## Usage
+
+```kotlin
+var value by remember { mutableFloatStateOf(5f) }
+
+Slider(
+    value = value,
+    startLabel = "0",
+    endLabel = "10",
+    onValueChange = { value = it },
+    label = "Slider label",
+    sliderRange = 0f..10f,
+    steps = 9,
+)
+```
+
+## API reference
+
+- [`Slider`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.slider/-slider.html)

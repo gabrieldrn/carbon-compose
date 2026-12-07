@@ -1,0 +1,26 @@
+---
+title: Checkbox
+description: Checkboxes are used when there are multiple items to select in a list. Users can select zero, one, or any number of items.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Checkboxes are used when there are multiple items to select in a list. Users can select zero, one, or any number of items.
+
+<ComponentDemo route="checkbox" name="Checkbox" spec="checkbox" />
+
+## Usage
+
+```kotlin
+var checked by remember { mutableStateOf(false) }
+
+Checkbox(
+    checked = checked,
+    label = "Checkbox label",
+    onClick = { checked = !checked },
+)
+```
+
+## API reference
+
+- [`Checkbox`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.checkbox/-checkbox.html)

@@ -1,0 +1,34 @@
+---
+title: Popover
+description: A popover is a layer that pops up over all other elements on a page.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+A popover is a layer that pops up over all other elements on a page.
+
+<ComponentDemo route="popover" name="Popover" spec="popover" />
+
+## Usage
+
+```kotlin
+var isVisible by remember { mutableStateOf(false) }
+
+PopoverCaretTipBox(
+    isVisible = isVisible,
+    placement = PopoverCaretTipPlacement.Bottom,
+    popoverContent = { /* Popover content */ },
+    onDismissRequest = { isVisible = false },
+) {
+    IconButton(
+        iconPainter = painterResource(Res.drawable.ic_info),
+        onClick = { isVisible = !isVisible },
+    )
+}
+```
+
+## API reference
+
+- [`PopoverBox`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.popover/-popover-box.html)
+- [`PopoverCaretTipBox`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.popover.carettip/-popover-caret-tip-box.html)
+- [`IconButtonWithPopover`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.button/-icon-button-with-popover.html)

@@ -1,0 +1,28 @@
+---
+title: Toggle
+description: A toggle is used to quickly switch between two possible states.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+A toggle is used to quickly switch between two possible states.
+
+<ComponentDemo route="toggle" name="Toggle" spec="toggle" />
+
+## Usage
+
+```kotlin
+var isToggled by remember { mutableStateOf(true) }
+
+Toggle(
+    isToggled = isToggled,
+    onToggleChange = { isToggled = it },
+    label = "Toggle label",
+    actionText = if (isToggled) "On" else "Off",
+)
+```
+
+## API reference
+
+- [`Toggle`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.toggle/-toggle.html)
+- [`SmallToggle`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.toggle/-small-toggle.html)

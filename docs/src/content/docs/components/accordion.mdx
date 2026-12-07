@@ -1,0 +1,25 @@
+---
+title: Accordion
+description: An accordion is a vertically stacked list of headers that reveal or hide associated sections of content.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+An accordion is a vertically stacked list of headers that reveal or hide associated sections of content.
+
+<ComponentDemo route="accordion" name="Accordion" spec="accordion" />
+
+## Usage
+
+```kotlin
+val sections = listOf(
+    AccordionSection(AnnotatedString("Section 1"), AnnotatedString("Content 1")),
+    AccordionSection(AnnotatedString("Section 2"), AnnotatedString("Content 2")),
+)
+
+Accordion(sections = sections, size = AccordionSize.Large)
+```
+
+## API reference
+
+- [`Accordion`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.accordion/-accordion.html)

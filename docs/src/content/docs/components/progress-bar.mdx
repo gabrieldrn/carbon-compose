@@ -1,0 +1,23 @@
+---
+title: Progress bar
+description: A progress bar provides feedback about the duration and progression of a process.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+A progress bar provides feedback about the duration and progression of a process.
+
+<ComponentDemo route="progressbar" name="Progress bar" spec="progress-bar" />
+
+## Usage
+
+```kotlin
+ProgressBar(value = .75f, labelText = "Determinate", helperText = "75%")
+
+IndeterminateProgressBar(labelText = "Indeterminate", helperText = "Loading...")
+```
+
+## API reference
+
+- [`ProgressBar`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.progressbar/-progress-bar.html)
+- [`IndeterminateProgressBar`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.progressbar/-indeterminate-progress-bar.html)

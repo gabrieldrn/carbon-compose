@@ -1,0 +1,29 @@
+---
+title: Dropdown
+description: Dropdowns present a list of options from which a user can select one option.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Dropdowns present a list of options from which a user can select one option.
+
+<ComponentDemo route="dropdown" name="Dropdown" spec="dropdown" />
+
+## Usage
+
+```kotlin
+val options = (0..9).associateWith { DropdownOption("Option $it") }
+var selected by remember { mutableStateOf<Int?>(null) }
+
+Dropdown(
+    label = "Dropdown",
+    placeholder = "Choose option",
+    options = options,
+    selectedOption = selected,
+    onOptionSelected = { selected = it },
+)
+```
+
+## API reference
+
+- [`Dropdown`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.dropdown/-dropdown.html)

@@ -1,4 +1,6 @@
-# Using Carbon
+---
+title: Using Carbon
+---
 
 ## Theming
 
@@ -39,9 +41,10 @@ CarbonDesignSystem(
   [inline theming](https://carbondesignsystem.com/elements/color/usage#inline-theming) used by Carbon UI shell 
   components.
 
-!!! warning
-    UI shell elements are still a work in progress. However, a UI shell header is available with limited implementation 
-    and documentation.
+:::caution
+UI shell elements are still a work in progress. However, a UI shell header is available with limited implementation 
+and documentation.
+:::
 
 #### Custom themes
 
@@ -125,8 +128,9 @@ Box(
 
 ### Adaptation
 
-!!! note
-    Adaptation modes are a non-official extension to Carbon. The Carbon Design System is not officially designed for mobile devices or touch-based interfaces.
+:::note
+Adaptation modes are a non-official extension to Carbon. The Carbon Design System is not officially designed for mobile devices or touch-based interfaces.
+:::
 
 Carbon Compose supports UI adaptation modes to help components work across different device types and accessibility requirements, even though this goes beyond Carbon's official scope.
 

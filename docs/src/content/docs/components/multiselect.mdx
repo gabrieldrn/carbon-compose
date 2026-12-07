@@ -1,0 +1,30 @@
+---
+title: Multi-select
+description: A multi-select dropdown lets users select several options from a list.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+A multi-select dropdown lets users select several options from a list.
+
+<ComponentDemo route="dropdown/multiselect" name="Multi-select" spec="dropdown" />
+
+## Usage
+
+```kotlin
+val options = (0..9).associateWith { DropdownOption("Option $it") }
+var selected by remember { mutableStateOf(listOf<Int>()) }
+
+MultiselectDropdown(
+    label = "Multi-select",
+    placeholder = "Choose options",
+    options = options,
+    selectedOptions = selected,
+    onOptionClicked = { selected = if (it in selected) selected - it else selected + it },
+    onClearSelection = { selected = emptyList() },
+)
+```
+
+## API reference
+
+- [`MultiselectDropdown`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.dropdown.multiselect/-multiselect-dropdown.html)

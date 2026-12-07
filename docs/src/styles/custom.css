@@ -1,0 +1,55 @@
+/* Carbon flavored Starlight theme. Values from the Carbon Gray 100 (dark) and White (light) themes. */
+
+:root {
+  --sl-font: 'IBM Plex Sans', system-ui, sans-serif;
+  --sl-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Dark (Gray 100) */
+  --sl-color-accent-low: #001d6c;
+  --sl-color-accent: #4589ff;
+  --sl-color-accent-high: #a6c8ff;
+  --sl-color-white: #f4f4f4;
+  --sl-color-gray-1: #e0e0e0;
+  --sl-color-gray-2: #c6c6c6;
+  --sl-color-gray-3: #a8a8a8;
+  --sl-color-gray-4: #6f6f6f;
+  --sl-color-gray-5: #393939;
+  --sl-color-gray-6: #262626;
+  --sl-color-black: #161616;
+
+  --carbon-demo-background: #161616;
+  --carbon-button-primary: #0f62fe;
+  --carbon-button-primary-hover: #0050e6;
+  --carbon-focus: #ffffff;
+}
+
+:root[data-theme='light'] {
+  /* Light (White) */
+  --sl-color-accent-low: #d0e2ff;
+  --sl-color-accent: #0f62fe;
+  --sl-color-accent-high: #002d9c;
+  --sl-color-white: #161616;
+  --sl-color-gray-1: #262626;
+  --sl-color-gray-2: #393939;
+  --sl-color-gray-3: #525252;
+  --sl-color-gray-4: #8d8d8d;
+  --sl-color-gray-5: #e0e0e0;
+  --sl-color-gray-6: #f4f4f4;
+  --sl-color-gray-7: #f4f4f4;
+  --sl-color-black: #ffffff;
+
+  --carbon-demo-background: #ffffff;
+  --carbon-focus: #0f62fe;
+}
+
+/* Carbon uses sharp corners. */
+:root {
+  --sl-border-radius: 0;
+}
+
+.sl-link-button,
+.card,
+.expressive-code .frame,
+starlight-tabs [role='tab'] {
+  border-radius: 0 !important;
+}

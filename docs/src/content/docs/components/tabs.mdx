@@ -1,0 +1,24 @@
+---
+title: Tabs
+description: Use tabs to allow users to navigate easily between views within the same context.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Use tabs to allow users to navigate easily between views within the same context.
+
+<ComponentDemo route="tabs" name="Tabs" spec="tabs" />
+
+## Usage
+
+```kotlin
+val tabs = listOf(TabItem("Dashboard"), TabItem("Monitoring"), TabItem("Activity"))
+var selected by remember { mutableStateOf(tabs.first()) }
+
+TabList(tabs = tabs, selectedTab = selected, onTabSelected = { selected = it })
+```
+
+## API reference
+
+- [`TabList`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.tab/-tab-list.html)
+- [`TabItem`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.tab/-tab-item/index.html)

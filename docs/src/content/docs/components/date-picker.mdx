@@ -1,0 +1,34 @@
+---
+title: Date picker
+description: A date picker allows users to select a date from a calendar or to type it in a text field.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+A date picker allows users to select a date from a calendar or to type it in a text field.
+
+<ComponentDemo route="datepicker" name="Date picker" spec="date-picker" />
+
+## Usage
+
+```kotlin
+val state = rememberCalendarDatePickerState(today = today)
+var value by remember { mutableStateOf("") }
+var expanded by remember { mutableStateOf(false) }
+
+CalendarDatePicker(
+    datePickerState = state,
+    label = "Date",
+    value = value,
+    expanded = expanded,
+    placeholderText = "yyyy/mm/dd",
+    onValueChange = { value = it },
+    onExpandedChange = { expanded = it },
+    onDismissRequest = { expanded = false },
+)
+```
+
+## API reference
+
+- [`SimpleDateInput`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.datepicker/-simple-date-input.html)
+- [`CalendarDatePicker`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.datepicker/-calendar-date-picker.html)

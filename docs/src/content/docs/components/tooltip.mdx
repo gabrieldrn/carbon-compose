@@ -1,0 +1,27 @@
+---
+title: Tooltip
+description: Tooltips display additional information upon hover or focus. The information included should be contextual, helpful, and nonessential.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Tooltips display additional information upon hover or focus. The information included should be contextual, helpful, and nonessential.
+
+<ComponentDemo route="tooltip" name="Tooltip" spec="tooltip" />
+
+## Usage
+
+```kotlin
+Button(
+    label = "Hover me",
+    onClick = {},
+    tooltipParameters = TooltipParameters(
+        text = "Tooltips display additional information",
+        placement = PopoverCaretTipPlacement.Bottom,
+    ),
+)
+```
+
+## API reference
+
+- [`TooltipBox`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.tooltip/-tooltip-box.html)

@@ -1,0 +1,29 @@
+---
+title: Notification
+description: Notifications are messages that communicate information to the user.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Notifications are messages that communicate information to the user.
+
+<ComponentDemo route="notification" name="Notification" spec="notification" />
+
+## Usage
+
+```kotlin
+InlineNotification(
+    title = "Notification title",
+    body = "Notification body",
+    status = NotificationStatus.Informational,
+    onClose = { /* Dismiss */ },
+)
+```
+
+## API reference
+
+- [`InlineNotification`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.notification/-inline-notification.html)
+- [`ActionableInlineNotification`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.notification/-actionable-inline-notification.html)
+- [`ToastNotification`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.notification/-toast-notification.html)
+- [`ActionableToastNotification`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.notification/-actionable-toast-notification.html)
+- [`CalloutNotification`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.notification/-callout-notification.html)

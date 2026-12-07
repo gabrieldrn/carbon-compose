@@ -1,0 +1,32 @@
+---
+title: Button
+description: Buttons are clickable elements that are used to trigger actions. They communicate calls to action to the user and allow users to interact with pages in a variety of ways.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Buttons are clickable elements that are used to trigger actions. They communicate calls to action to the user and allow users to interact with pages in a variety of ways.
+
+<ComponentDemo route="button" name="Button" spec="button" />
+
+## Usage
+
+```kotlin
+Button(
+    label = "Primary",
+    onClick = { /* Do something */ },
+    iconPainter = painterResource(Res.drawable.ic_add),
+    buttonType = ButtonType.Primary,
+)
+
+IconButton(
+    iconPainter = painterResource(Res.drawable.ic_add),
+    onClick = { /* Do something */ },
+    contentDescription = "Add",
+)
+```
+
+## API reference
+
+- [`Button`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.button/-button.html)
+- [`IconButton`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.button/-icon-button.html)

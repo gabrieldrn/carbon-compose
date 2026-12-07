@@ -1,0 +1,73 @@
+---
+title: Components
+description: Components available in Carbon Compose, each with a live demo.
+sidebar:
+  label: Overview
+  order: 0
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Every component page includes a live, minimal demo rendered with Compose for Web. For a complete
+demonstration with all parameters, open the [catalog app](/carbon-compose/catalog/).
+
+:::caution
+Only a subset of Carbon components is available at the moment, some with partial implementations.
+See the [component availability matrix](/carbon-compose/#component-availability-matrix).
+:::
+
+## Components
+
+<CardGrid>
+  <LinkCard title="Accordion" href="/carbon-compose/components/accordion/" />
+  <LinkCard title="Breadcrumb" href="/carbon-compose/components/breadcrumb/" />
+  <LinkCard title="Button" href="/carbon-compose/components/button/" />
+  <LinkCard title="Checkbox" href="/carbon-compose/components/checkbox/" />
+  <LinkCard title="Content switcher" href="/carbon-compose/components/content-switcher/" />
+  <LinkCard title="Date picker" href="/carbon-compose/components/date-picker/" />
+  <LinkCard title="Dropdown" href="/carbon-compose/components/dropdown/" />
+  <LinkCard title="Loading" href="/carbon-compose/components/loading/" />
+  <LinkCard title="Multi-select" href="/carbon-compose/components/multiselect/" />
+  <LinkCard title="Notification" href="/carbon-compose/components/notification/" />
+  <LinkCard title="Popover" href="/carbon-compose/components/popover/" />
+  <LinkCard title="Progress bar" href="/carbon-compose/components/progress-bar/" />
+  <LinkCard title="Radio button" href="/carbon-compose/components/radio-button/" />
+  <LinkCard title="Slider" href="/carbon-compose/components/slider/" />
+  <LinkCard title="Tabs" href="/carbon-compose/components/tabs/" />
+  <LinkCard title="Tag" href="/carbon-compose/components/tag/" />
+  <LinkCard title="Text input" href="/carbon-compose/components/text-input/" />
+  <LinkCard title="Toggle" href="/carbon-compose/components/toggle/" />
+  <LinkCard title="Tooltip" href="/carbon-compose/components/tooltip/" />
+</CardGrid>
+
+## Foundation
+
+- Themes
+  - [White](/carbon-compose/api/carbon/com.gabrieldrn.carbon.foundation.color/-white-theme.html)
+  - [Gray 10](/carbon-compose/api/carbon/com.gabrieldrn.carbon.foundation.color/-gray10-theme.html)
+  - [Gray 90](/carbon-compose/api/carbon/com.gabrieldrn.carbon.foundation.color/-gray90-theme.html)
+  - [Gray 100](/carbon-compose/api/carbon/com.gabrieldrn.carbon.foundation.color/-gray100-theme.html)
+- [Typography](/carbon-compose/api/carbon/com.gabrieldrn.carbon.foundation.text/-carbon-typography/index.html) (IBM Plex)
+- [Layering](/carbon-compose/api/carbon/com.gabrieldrn.carbon.foundation.color/-layer/index.html)
+
+## Missing components size options
+
+**Some components miss size options depending on the platform.**
+
+The main reason is due to accessibility. Some platforms recommend a minimum size for touch targets
+to be easily clickable.
+
+In Android and iOS, the recommended minimum touch target size is 48x48dp and 44x44pt respectively.
+As long as Carbon doesn't have an official documentation over the mobile version, the library will
+follow each platform's guidelines.
+
+- [Android touch target size](https://support.google.com/accessibility/android/answer/7101858?hl=en)
+- [iOS UI design](https://developer.apple.com/design/tips/)
+
+For instance, you will see that the Button component is missing the `Small` and `Medium` sizes. The
+dropdown is also missing the `Small` and `Medium` sizes.
+
+:::caution
+The library still provides sizes for some components that do not comply with accessibility
+guidelines. They will be removed until the library reaches the 1.0.0 version.
+:::

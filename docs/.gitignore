@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+
+# Build artifacts linked/copied from Gradle outputs for local preview (see README.md)
+public/catalog
+public/api

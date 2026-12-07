@@ -1,0 +1,27 @@
+---
+title: Text input
+description: Text inputs enable users to enter free-form text data.
+---
+
+import ComponentDemo from '../../../components/ComponentDemo.astro';
+
+Text inputs enable users to enter free-form text data.
+
+<ComponentDemo route="textinput" name="Text input" spec="text-input" />
+
+## Usage
+
+```kotlin
+TextInput(
+    label = "Text input",
+    textFieldState = rememberTextFieldState(),
+    placeholderText = "Placeholder",
+    helperText = "Helper text",
+)
+```
+
+## API reference
+
+- [`TextInput`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.textinput/-text-input.html)
+- [`TextArea`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.textinput/-text-area.html)
+- [`PasswordInput`](/carbon-compose/api/carbon/com.gabrieldrn.carbon.textinput/-password-input.html)
