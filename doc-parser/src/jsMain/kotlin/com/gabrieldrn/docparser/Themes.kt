@@ -25,7 +25,13 @@ external val carbonThemes: dynamic
 external val fs: dynamic
 
 val themes = listOf("g10", "g90", "g100", "white")
-val componentsDeclarations = listOf("buttonTokens", "tagTokens", "notificationTokens")
+val componentsDeclarations = listOf(
+    "buttonTokens",
+    "tagTokens",
+    "notificationTokens",
+    "contentSwitcherTokens",
+    "statusTokens",
+)
 val aiComponents = listOf("ai", "chat")
 
 /**

@@ -36,12 +36,24 @@ com.gabrieldrn.carbon.foundation.color
 │   ├── Gray10ChatColors.kt
 │   ├── Gray90ChatColors.kt
 │   └── WhiteChatColors.kt
+├── contentswitcher
+│   ├── ContentSwitcherColors.kt
+│   ├── Gray100ContentSwitcherColors.kt
+│   ├── Gray10ContentSwitcherColors.kt
+│   ├── Gray90ContentSwitcherColors.kt
+│   └── WhiteContentSwitcherColors.kt
 ├── notification
 │   ├── Gray100NotificationColors.kt
 │   ├── Gray10NotificationColors.kt
 │   ├── Gray90NotificationColors.kt
 │   ├── NotificationColors.kt
 │   └── WhiteNotificationColors.kt
+├── status
+│   ├── Gray100StatusColors.kt
+│   ├── Gray10StatusColors.kt
+│   ├── Gray90StatusColors.kt
+│   ├── StatusColors.kt
+│   └── WhiteStatusColors.kt
 └── tag
     ├── Gray100TagColors.kt
     ├── Gray10TagColors.kt

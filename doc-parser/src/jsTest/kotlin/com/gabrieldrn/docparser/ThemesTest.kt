@@ -166,6 +166,28 @@ class ThemesTest {
     }
 
     @Test
+    fun buildThemeTokens_contentSwitcherAndStatusTokens_areExtracted() {
+        // contentSwitcherBackground, contentSwitcherSelected, statusRed, statusYellowOutline
+        val expected = mapOf(
+            "white" to listOf("#FFE0E0E0", "#FFFFFFFF", "#FFDA1E28", "#FF8E6A00"),
+            "g10" to listOf("#FFE0E0E0", "#FFFFFFFF", "#FFDA1E28", "#FF8E6A00"),
+            "g90" to listOf("#00000000", "#3D8D8D8D", "#FFFA4D56", "#FFF1C21B"),
+            "g100" to listOf("#00000000", "#3D8D8D8D", "#FFFA4D56", "#FFF1C21B"),
+        )
+
+        expected.forEach { (theme, colors) ->
+            val tokens = buildThemeTokens(theme)
+            val contentSwitcher = tokens.group("contentSwitcherColors")
+            val status = tokens.group("statusColors")
+
+            assertEquals(colors[0], contentSwitcher["contentSwitcherBackground"], theme)
+            assertEquals(colors[1], contentSwitcher["contentSwitcherSelected"], theme)
+            assertEquals(colors[2], status["statusRed"], theme)
+            assertEquals(colors[3], status["statusYellowOutline"], theme)
+        }
+    }
+
+    @Test
     fun buildThemeTokens_notificationActionHover_isDefinedForAllThemes() {
         // Missing from older @carbon/themes releases for dark themes, then provided through
         // `missingTokens`.
