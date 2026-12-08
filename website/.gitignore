@@ -1,0 +1,3 @@
+# Kobweb outputs (server state, exported site)
+.kobweb/*
+!.kobweb/conf.yaml

@@ -27,6 +27,8 @@ kotlinPoet = "2.4.0"
 publish-plugin = "0.37.0"
 detekt = "1.23.8"
 dokka = "2.3.0"
+# Documentation website (:website)
+kobweb = "0.25.1"
 junit = "4.13.2"
 timber = "5.0.1"
 koin = "4.2.2"
@@ -49,6 +51,8 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose" }
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose" }
 compose-uiTest = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose" }
+compose-html-core = { module = "org.jetbrains.compose.html:html-core", version.ref = "compose" }
+kobweb-core = { module = "com.varabyte.kobweb:kobweb-core", version.ref = "kobweb" }
 compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "compose" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose" }
 compose-navigation = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "composeNavigation" }
@@ -91,3 +95,4 @@ android-library = { id = "com.android.kotlin.multiplatform.library", version.ref
 vanniktech-publish-plugin = { id = "com.vanniktech.maven.publish", version.ref = "publish-plugin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+kobweb-application = { id = "com.varabyte.kobweb.application", version.ref = "kobweb" }

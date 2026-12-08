@@ -1,0 +1,2 @@
+# Exclude the documentation website from GitHub language statistics (linguist).
+website/** linguist-documentation
