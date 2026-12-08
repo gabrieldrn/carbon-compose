@@ -36,5 +36,5 @@ include(
     ":carbon-test",
     ":code-gen",
     "doc-parser",
-    ":website",
+    ":docs-website",
 )

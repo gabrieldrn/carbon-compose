@@ -57,7 +57,9 @@ data class EmbeddedDemo(
  * identifier by the documentation website.
  */
 val embeddedDemos: Map<Destination, EmbeddedDemo> = mapOf(
-    Destination.Accordion to EmbeddedDemo { AccordionEmbed() },
+    // Height of the demo with all sections expanded (desktop widths): the frame doesn't resize
+    // when sections are toggled.
+    Destination.Accordion to EmbeddedDemo(minHeight = 393.dp) { AccordionEmbed() },
     Destination.Breadcrumb to EmbeddedDemo { BreadcrumbEmbed() },
     Destination.Button to EmbeddedDemo { ButtonEmbed() },
     Destination.Checkbox to EmbeddedDemo { CheckboxEmbed() },

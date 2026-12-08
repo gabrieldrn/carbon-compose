@@ -20,6 +20,7 @@ package com.gabrieldrn.carbon.catalog.embed
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,24 +34,33 @@ import org.w3c.dom.url.URLSearchParams
  * Bridge between an embedded demo (rendered in an iframe) and the documentation website.
  *
  * Messages sent to the parent page:
- * - `{ type: "carbon-demo-height", height: <css px> }` whenever the demo content height changes.
+ * - `{ type: "carbon-demo-height", route: <route>, height: <css px> }` whenever the content height
+ *   of the demo changes. The first message of a route also signals that the demo is displayed.
  *
  * Messages received from the parent page:
  * - `{ type: "carbon-demo-theme", theme: "white" | "g10" | "g90" | "g100" }` to switch themes.
+ * - `{ type: "carbon-demo-route", route: <route> }` to switch to another demo, without reloading
+ *   the app. This lets the website keep a single, pre-loaded frame across its pages.
  */
 
 private const val EMBED_QUERY_PARAM = "embed"
 private const val THEME_QUERY_PARAM = "theme"
 
-private fun postHeightToParent(height: Double): Unit =
-    js("window.parent.postMessage({ type: 'carbon-demo-height', height: height }, window.location.origin)")
+private fun postHeightToParent(route: String, height: Double): Unit = js(
+    "window.parent.postMessage(" +
+        "{ type: 'carbon-demo-height', route: route, height: height }, window.location.origin)"
+)
 
-private fun listenToThemeMessages(onTheme: (String) -> Unit): Unit = js(
+private fun listenToParentMessages(onTheme: (String) -> Unit, onRoute: (String) -> Unit): Unit = js(
     """
     window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin) return;
         const data = event.data;
-        if (data && data.type === 'carbon-demo-theme' && typeof data.theme === 'string') {
+        if (!data) return;
+        if (data.type === 'carbon-demo-theme' && typeof data.theme === 'string') {
             onTheme(data.theme);
+        } else if (data.type === 'carbon-demo-route' && typeof data.route === 'string') {
+            onRoute(data.route);
         }
     })
     """
@@ -66,19 +76,30 @@ internal fun requestedEmbedRoute(): String? =
  */
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun renderEmbeddedDemo(route: String, onUnknownRoute: () -> Unit) {
-    val demo = findEmbeddedDemo(route) ?: return onUnknownRoute()
+    if (findEmbeddedDemo(route) == null) return onUnknownRoute()
     val body = document.body ?: return
     val initialThemeId = URLSearchParams(window.location.search.toJsString())
         .get(THEME_QUERY_PARAM)
 
     ComposeViewport(body) {
         var themeId by remember { mutableStateOf(initialThemeId) }
-        LaunchedEffect(Unit) { listenToThemeMessages { themeId = it } }
+        var currentRoute by remember { mutableStateOf(route) }
+        LaunchedEffect(Unit) {
+            listenToParentMessages(
+                onTheme = { themeId = it },
+                // Unknown routes are ignored: the current demo stays displayed.
+                onRoute = { if (findEmbeddedDemo(it) != null) currentRoute = it },
+            )
+        }
 
-        EmbeddedDemoHost(
-            demo = demo,
-            theme = embedThemeFromId(themeId),
-            onContentHeightChanged = { postHeightToParent(it.toDouble()) },
-        )
+        val demo = findEmbeddedDemo(currentRoute) ?: return@ComposeViewport
+        // Keyed by route: each demo starts from a fresh state.
+        key(currentRoute) {
+            EmbeddedDemoHost(
+                demo = demo,
+                theme = embedThemeFromId(themeId),
+                onContentHeightChanged = { postHeightToParent(currentRoute, it.toDouble()) },
+            )
+        }
     }
 }

@@ -94,7 +94,7 @@ comments:
       - '**/iosTest/**'
       - '**/wasmJsTest/**'
       - '**/catalog/src/**'
-      - '**/website/src/**'
+      - '**/docs-website/src/**'
       - '**/doc-parser/**'
       - '**/code-gen/**'
     searchInNestedClass: true

@@ -14,7 +14,18 @@
             background-color: white;
             overflow: hidden;
         }
+
+        /* Embedded demos (?embed=<route>) are transparent until the demo paints its own themed
+           background, so the embedding page background shows through while loading. */
+        html.embed, html.embed body {
+            background-color: transparent;
+        }
     </style>
+    <script>
+        if (new URLSearchParams(location.search).has('embed')) {
+            document.documentElement.classList.add('embed');
+        }
+    </script>
 </head>
 <body>
 </body>
