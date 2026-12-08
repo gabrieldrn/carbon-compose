@@ -79,9 +79,13 @@ import kotlinx.datetime.format.char
  * @param modifier Optional [Modifier] for this component.
  * @param startPlaceholderText Optional text that provides hints or examples for the start field.
  * @param endPlaceholderText Optional text that provides hints or examples for the end field.
- * @param helperText Optional helper text displayed below the fields, often used to explain the
- * correct data format.
- * @param inputState The interactive state of the text inputs.
+ * @param startHelperText Optional helper text displayed below the start field, often used to
+ * explain the correct data format. Also used as the error or warning message of the start field.
+ * @param endHelperText Optional helper text displayed below the end field, often used to explain
+ * the correct data format. Also used as the error or warning message of the end field.
+ * @param startInputState The interactive state of the start text input. Set it independently of
+ * [endInputState] so that only the field triggering an error or warning is marked.
+ * @param endInputState The interactive state of the end text input.
  * @param keyboardOptions Software keyboard options that contains configuration such as
  * [androidx.compose.ui.text.input.KeyboardType] and [androidx.compose.ui.text.input.ImeAction].
  * @param keyboardActions When the input service emits an IME action, the corresponding callback
@@ -106,8 +110,10 @@ public fun <T> CalendarRangeDatePicker(
     modifier: Modifier = Modifier,
     startPlaceholderText: String = "",
     endPlaceholderText: String = "",
-    helperText: String = "",
-    inputState: TextInputState = TextInputState.Enabled,
+    startHelperText: String = "",
+    endHelperText: String = "",
+    startInputState: TextInputState = TextInputState.Enabled,
+    endInputState: TextInputState = TextInputState.Enabled,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     dayOfWeekNames: DayOfWeekNames = DayOfWeekNames.ENGLISH_ABBREVIATED,
@@ -139,9 +145,9 @@ public fun <T> CalendarRangeDatePicker(
             value = startValue,
             label = startLabel,
             placeholderText = startPlaceholderText,
-            helperText = helperText,
+            helperText = startHelperText,
             onFieldValueChange = datePickerState::updateStartFieldValue,
-            inputState = inputState,
+            inputState = startInputState,
             colors = colors,
             interactiveIcon = isTouchscreen,
             keyboardOptions = keyboardOptions,
@@ -170,9 +176,9 @@ public fun <T> CalendarRangeDatePicker(
             value = endValue,
             label = endLabel,
             placeholderText = endPlaceholderText,
-            helperText = helperText,
+            helperText = endHelperText,
             onFieldValueChange = datePickerState::updateEndFieldValue,
-            inputState = inputState,
+            inputState = endInputState,
             colors = colors,
             interactiveIcon = isTouchscreen,
             keyboardOptions = keyboardOptions,

@@ -213,7 +213,8 @@ public interface CalendarRangeDatePickerState<T> {
  * @param selectableDates A [SelectableDates] instance that determines which dates are selectable.
  * Defaults to all dates being selectable.
  * @param onFieldValidation Callback invoked when the state tries to parse a field value or format a
- * selected date. Returns `true` when successful, `false` otherwise, or `null` when the field is
+ * selected date, with the [DateRangeEndpoint] of the field concerned so that only that field can be
+ * marked invalid. Receives `true` when successful, `false` otherwise, or `null` when the field is
  * empty.
  */
 @Composable
@@ -231,7 +232,7 @@ public fun rememberCalendarRangeDatePickerState(
         monthName(MonthNames.ENGLISH_FULL)
     },
     selectableDates: SelectableDates<LocalDate> = SelectableDates { true },
-    onFieldValidation: (Boolean?) -> Unit = {}
+    onFieldValidation: (DateRangeEndpoint, Boolean?) -> Unit = { _, _ -> }
 ): CalendarRangeDatePickerState<LocalDate> =
     rememberSaveable(
         today,
@@ -268,7 +269,7 @@ private class CalendarRangeDatePickerStateImpl(
     val yearFormat: DateTimeFormat<YearMonth>,
     val monthFormat: DateTimeFormat<YearMonth>,
     override val selectableDates: SelectableDates<LocalDate>,
-    val onFieldValidation: (Boolean?) -> Unit
+    val onFieldValidation: (DateRangeEndpoint, Boolean?) -> Unit
 ) : CalendarRangeDatePickerState<LocalDate> {
 
     private var _selectedStartDate by mutableStateOf(initialStartDate)
@@ -277,14 +278,15 @@ private class CalendarRangeDatePickerStateImpl(
     override var selectedStartDate: LocalDate?
         get() = _selectedStartDate
         set(value) {
-            _selectedStartDate = commitEndpoint(value, updateStartFieldCallback)
+            _selectedStartDate =
+                commitEndpoint(DateRangeEndpoint.Start, value, updateStartFieldCallback)
             updateCalendarMenuData()
         }
 
     override var selectedEndDate: LocalDate?
         get() = _selectedEndDate
         set(value) {
-            _selectedEndDate = commitEndpoint(value, updateEndFieldCallback)
+            _selectedEndDate = commitEndpoint(DateRangeEndpoint.End, value, updateEndFieldCallback)
             updateCalendarMenuData()
         }
 
@@ -308,51 +310,56 @@ private class CalendarRangeDatePickerStateImpl(
      * value to store (may be unchanged when rejected).
      */
     private fun commitEndpoint(
+        endpoint: DateRangeEndpoint,
         value: LocalDate?,
         fieldCallback: ((String) -> Unit)?
     ): LocalDate? = when {
         value == null -> {
             fieldCallback?.invoke("")
-            onFieldValidation(null)
+            onFieldValidation(endpoint, null)
             null
         }
         !selectableDates.isSelectable(value) -> {
-            onFieldValidation(false)
+            onFieldValidation(endpoint, false)
             null
         }
         else -> try {
             fieldCallback?.invoke(dateFormat.format(value))
-            onFieldValidation(true)
+            onFieldValidation(endpoint, true)
             value
         } catch (_: IllegalArgumentException) {
-            onFieldValidation(false)
+            onFieldValidation(endpoint, false)
             null
         }
     }
 
     override fun updateStartFieldValue(newValue: String) {
-        _selectedStartDate = parseFieldValue(newValue, _selectedStartDate)
+        _selectedStartDate = parseFieldValue(DateRangeEndpoint.Start, newValue, _selectedStartDate)
         updateCalendarMenuData()
         updateStartFieldCallback?.invoke(newValue)
     }
 
     override fun updateEndFieldValue(newValue: String) {
-        _selectedEndDate = parseFieldValue(newValue, _selectedEndDate)
+        _selectedEndDate = parseFieldValue(DateRangeEndpoint.End, newValue, _selectedEndDate)
         updateCalendarMenuData()
         updateEndFieldCallback?.invoke(newValue)
     }
 
-    private fun parseFieldValue(newValue: String, current: LocalDate?): LocalDate? {
+    private fun parseFieldValue(
+        endpoint: DateRangeEndpoint,
+        newValue: String,
+        current: LocalDate?
+    ): LocalDate? {
         if (newValue.isBlank()) {
-            onFieldValidation(null)
+            onFieldValidation(endpoint, null)
             return null
         }
         return try {
             val parsed = dateFormat.parse(newValue).takeIf(selectableDates::isSelectable)
-            onFieldValidation(true)
+            onFieldValidation(endpoint, true)
             parsed ?: current
         } catch (_: IllegalArgumentException) {
-            onFieldValidation(false)
+            onFieldValidation(endpoint, false)
             current
         }
     }
@@ -483,14 +490,14 @@ private class CalendarRangeDatePickerStateImpl(
          * @param selectableDates A [SelectableDates] instance that determines which dates are
          * selectable.
          * @param onFieldValidation Callback invoked when the state tries to parse a field value or
-         * format a selected date.
+         * format a selected date, with the [DateRangeEndpoint] of the field concerned.
          */
         fun Saver(
             dateFormat: DateTimeFormat<LocalDate>,
             yearFormat: DateTimeFormat<YearMonth>,
             monthFormat: DateTimeFormat<YearMonth>,
             selectableDates: SelectableDates<LocalDate>,
-            onFieldValidation: (Boolean?) -> Unit
+            onFieldValidation: (DateRangeEndpoint, Boolean?) -> Unit
         ): Saver<CalendarRangeDatePickerState<LocalDate>, *> = listSaver(
             save = { listOf(it.today, it.selectedStartDate, it.selectedEndDate) },
             restore = {

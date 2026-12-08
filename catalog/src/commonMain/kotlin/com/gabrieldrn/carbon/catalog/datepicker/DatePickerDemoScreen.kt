@@ -40,6 +40,7 @@ import com.gabrieldrn.carbon.catalog.ic_unknown_filled
 import com.gabrieldrn.carbon.catalog.ic_warning_filled
 import com.gabrieldrn.carbon.datepicker.CalendarDatePicker
 import com.gabrieldrn.carbon.datepicker.CalendarRangeDatePicker
+import com.gabrieldrn.carbon.datepicker.DateRangeEndpoint
 import com.gabrieldrn.carbon.datepicker.SimpleDateInput
 import com.gabrieldrn.carbon.datepicker.rememberApproximateSimpleDateInputState
 import com.gabrieldrn.carbon.datepicker.rememberCalendarDatePickerState
@@ -135,7 +136,7 @@ fun DatePickerDemoScreen(
                 )
                 DatePickerVariant.CalendarRangeDatePicker -> CalendarRangeDatePickerDemo(
                     variant = datePickerVariant,
-                    effectiveInputState = effectiveInputState,
+                    inputState = inputState,
                     isFieldValid = isFieldValid,
                     onFieldValidation = remember { { isFieldValid = it } }
                 )
@@ -284,21 +285,41 @@ private fun CalendarDatePickerDemo(
 @Composable
 private fun CalendarRangeDatePickerDemo(
     variant: DatePickerVariant,
-    effectiveInputState: TextInputState,
+    inputState: TextInputState,
     isFieldValid: Boolean?,
     onFieldValidation: (Boolean?) -> Unit
 ) {
     var isExpanded by remember { mutableStateOf(false) }
+    var isStartValid by remember { mutableStateOf<Boolean?>(null) }
+    var isEndValid by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(variant) {
         isExpanded = false
+        isStartValid = null
+        isEndValid = null
+    }
+
+    // Each field only turns into an error when its own value is invalid.
+    fun fieldState(isValid: Boolean?): TextInputState = when (inputState) {
+        TextInputState.Warning if isValid == false -> TextInputState.Error
+        TextInputState.Enabled if isValid == false -> TextInputState.Error
+        else -> inputState
     }
 
     val state = rememberCalendarRangeDatePickerState(
         today = today,
         dateFormat = localDateFormat,
         selectableDates = { it != today.plus(1, DateTimeUnit.DAY) },
-        onFieldValidation = onFieldValidation
+        // Remembered: the state is keyed on this callback.
+        onFieldValidation = remember(onFieldValidation) {
+            { endpoint, isValid ->
+                when (endpoint) {
+                    DateRangeEndpoint.Start -> isStartValid = isValid
+                    DateRangeEndpoint.End -> isEndValid = isValid
+                }
+                onFieldValidation(isValid)
+            }
+        }
     )
 
     var startValue by remember {
@@ -317,8 +338,10 @@ private fun CalendarRangeDatePickerDemo(
         expanded = isExpanded,
         startPlaceholderText = "yyyy/mm/dd",
         endPlaceholderText = "yyyy/mm/dd",
-        helperText = "year/month/day",
-        inputState = effectiveInputState,
+        startHelperText = "year/month/day",
+        endHelperText = "year/month/day",
+        startInputState = fieldState(isStartValid),
+        endInputState = fieldState(isEndValid),
         onStartValueChange = { startValue = it },
         onEndValueChange = { endValue = it },
         onExpandedChange = { isExpanded = it },

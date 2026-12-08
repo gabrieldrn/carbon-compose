@@ -20,11 +20,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
+import com.gabrieldrn.carbon.AndroidExcluded
 import com.gabrieldrn.carbon.CarbonDesignSystem
 import com.gabrieldrn.carbon.foundation.misc.Adaptation
 import com.gabrieldrn.carbon.textinput.TextInputState
@@ -159,7 +167,8 @@ class CalendarRangeDatePickerTest {
                     startValue = "",
                     endValue = "",
                     expanded = false,
-                    inputState = TextInputState.Disabled,
+                    startInputState = TextInputState.Disabled,
+                    endInputState = TextInputState.Disabled,
                     onStartValueChange = {},
                     onEndValueChange = {},
                     onExpandedChange = {},
@@ -175,6 +184,41 @@ class CalendarRangeDatePickerTest {
             .assertExists()
             .assertIsNotEnabled()
     }
+
+    @Test
+    fun calendarRangeDatePicker_perFieldState_validateOnlyTargetedFieldIsAffected() =
+        runComposeUiTest {
+            setContent {
+                CarbonDesignSystem {
+                    CalendarRangeDatePicker(
+                        datePickerState = rememberCalendarRangeDatePickerState(
+                            today = today,
+                            dateFormat = dateFormat
+                        ),
+                        startLabel = "Start",
+                        endLabel = "End",
+                        startValue = "",
+                        endValue = "",
+                        expanded = false,
+                        startHelperText = "Start helper",
+                        endHelperText = "End helper",
+                        startInputState = TextInputState.Disabled,
+                        endInputState = TextInputState.Enabled,
+                        onStartValueChange = {},
+                        onEndValueChange = {},
+                        onExpandedChange = {},
+                        onDismissRequest = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(CalendarDatePickerTestTags.RANGE_TEXT_FIELD_START)
+                .assertIsNotEnabled()
+            onNodeWithTag(CalendarDatePickerTestTags.RANGE_TEXT_FIELD_END)
+                .assertIsEnabled()
+            onAllNodesWithText("Start helper", useUnmergedTree = true).assertCountEquals(1)
+            onAllNodesWithText("End helper", useUnmergedTree = true).assertCountEquals(1)
+        }
 
     @Test
     fun calendarRangeDatePicker_clearStart_validateEmptyField() = runComposeUiTest {
@@ -365,4 +409,48 @@ class CalendarRangeDatePickerTest {
         assertEquals("2025/01/08", startValue)
         assertEquals(false, expanded, "Menu should close once the start is edited")
     }
+
+    @Test
+    @AndroidExcluded
+    fun calendarRangeDatePicker_whenDayFocusedWithKeyboard_validateRangePreview() =
+        runComposeUiTest {
+            var state: CalendarRangeDatePickerState<LocalDate>? = null
+
+            setContent {
+                CarbonDesignSystem {
+                    state = rememberCalendarRangeDatePickerState(
+                        today = today,
+                        initialStartDate = today,
+                        dateFormat = dateFormat
+                    )
+                    CalendarRangeDatePicker(
+                        datePickerState = state,
+                        startLabel = "Start",
+                        endLabel = "End",
+                        startValue = "",
+                        endValue = "",
+                        expanded = true,
+                        onStartValueChange = {},
+                        onEndValueChange = {},
+                        onExpandedChange = {},
+                        onDismissRequest = {},
+                    )
+                }
+            }
+
+            val previewedDate = LocalDate(2025, 1, 3)
+
+            onNodeWithTag("${CalendarDatePickerTestTags.MENU_DAY_ITEM}_$today", useUnmergedTree = true)
+                .requestFocus()
+                .performKeyInput {
+                    pressKey(Key.DirectionRight)
+                    pressKey(Key.DirectionRight)
+                }
+
+            waitForIdle()
+
+            assertEquals(previewedDate, state?.previewDate)
+            assertEquals(DayRangeRole.End, state?.rangeRoleOf(previewedDate))
+            assertEquals(DayRangeRole.InRange, state?.rangeRoleOf(LocalDate(2025, 1, 2)))
+        }
 }

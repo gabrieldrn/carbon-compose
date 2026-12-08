@@ -38,7 +38,7 @@ class CalendarRangeDatePickerStateImplTest {
         selectableDates: SelectableDates<LocalDate> = SelectableDates { true },
         initialStartDate: LocalDate? = null,
         initialEndDate: LocalDate? = null,
-        onFieldValidation: (Boolean?) -> Unit = {},
+        onFieldValidation: (DateRangeEndpoint, Boolean?) -> Unit = { _, _ -> },
         block: (CalendarRangeDatePickerState<LocalDate>) -> Unit
     ) = runComposeUiTest {
         var state: CalendarRangeDatePickerState<LocalDate>? = null
@@ -224,12 +224,18 @@ class CalendarRangeDatePickerStateImplTest {
     @Test
     fun givenValidStartFieldValue_whenUpdated_thenStartIsParsed() = runComposeUiTest {
         var validationResult: Boolean? = null
+        var validatedEndpoint: DateRangeEndpoint? = null
         var state: CalendarRangeDatePickerState<LocalDate>? = null
         setContent {
             state = rememberCalendarRangeDatePickerState(
                 today = today,
                 dateFormat = dateFormat,
-                onFieldValidation = remember { { validationResult = it } }
+                onFieldValidation = remember {
+                    { endpoint, result ->
+                        validatedEndpoint = endpoint
+                        validationResult = result
+                    }
+                }
             )
         }
         var fieldUpdate: String? = null
@@ -239,18 +245,25 @@ class CalendarRangeDatePickerStateImplTest {
 
         assertEquals(LocalDate(2024, 1, 1), state?.selectedStartDate)
         assertTrue(validationResult ?: false)
+        assertEquals(DateRangeEndpoint.Start, validatedEndpoint)
         assertEquals("2024/01/01", fieldUpdate)
     }
 
     @Test
     fun givenInvalidEndFieldValue_whenUpdated_thenValidationFails() = runComposeUiTest {
         var validationResult: Boolean? = null
+        var validatedEndpoint: DateRangeEndpoint? = null
         var state: CalendarRangeDatePickerState<LocalDate>? = null
         setContent {
             state = rememberCalendarRangeDatePickerState(
                 today = today,
                 dateFormat = dateFormat,
-                onFieldValidation = remember { { validationResult = it } }
+                onFieldValidation = remember {
+                    { endpoint, result ->
+                        validatedEndpoint = endpoint
+                        validationResult = result
+                    }
+                }
             )
         }
 
@@ -258,18 +271,25 @@ class CalendarRangeDatePickerStateImplTest {
 
         assertNull(state?.selectedEndDate)
         assertFalse(validationResult ?: true)
+        assertEquals(DateRangeEndpoint.End, validatedEndpoint)
     }
 
     @Test
     fun givenBlankFieldValue_whenUpdated_thenValidationReturnsNull() = runComposeUiTest {
         var validationResult: Boolean? = true
+        var validatedEndpoint: DateRangeEndpoint? = null
         var state: CalendarRangeDatePickerState<LocalDate>? = null
         setContent {
             state = rememberCalendarRangeDatePickerState(
                 today = today,
                 initialStartDate = LocalDate(2024, 1, 1),
                 dateFormat = dateFormat,
-                onFieldValidation = remember { { validationResult = it } }
+                onFieldValidation = remember {
+                    { endpoint, result ->
+                        validatedEndpoint = endpoint
+                        validationResult = result
+                    }
+                }
             )
         }
 
@@ -277,5 +297,6 @@ class CalendarRangeDatePickerStateImplTest {
 
         assertNull(state?.selectedStartDate)
         assertNull(validationResult)
+        assertEquals(DateRangeEndpoint.Start, validatedEndpoint)
     }
 }

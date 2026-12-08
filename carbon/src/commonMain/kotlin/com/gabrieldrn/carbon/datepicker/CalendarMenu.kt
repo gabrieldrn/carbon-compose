@@ -46,8 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
@@ -62,7 +62,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -99,6 +98,8 @@ import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
 
 internal val calendarMenuWidth = 288.dp
+
+private const val DAYS_PER_WEEK = 7
 
 /**
  * Provides the calendar data structure for displaying a month view in a date picker calendar menu.
@@ -147,16 +148,165 @@ public interface CalendarMenuData<T> {
     )
 }
 
+/**
+ * Moves the keyboard focus between day items with the arrow keys: left/right move by one day and
+ * up/down by one week. [onMove] receives the offset, in grid cells, to apply to the focused day.
+ */
 private fun Modifier.menuKeyboardNavigation(
-    focusManager: FocusManager,
+    daysPerWeek: Int,
+    onMove: (offset: Int) -> Unit,
 ) = onPreviewKeyEvent {
-    if (it.type == KeyEventType.KeyDown) when (it.key) {
-        Key.DirectionLeft -> focusManager.moveFocus(FocusDirection.Previous)
-        Key.DirectionRight -> focusManager.moveFocus(FocusDirection.Next)
-        Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
-        Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
-        else -> false
-    } else false
+    if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    val offset = when (it.key) {
+        Key.DirectionLeft -> -1
+        Key.DirectionRight -> 1
+        Key.DirectionUp -> -daysPerWeek
+        Key.DirectionDown -> daysPerWeek
+        else -> return@onPreviewKeyEvent false
+    }
+    onMove(offset)
+    true
+}
+
+/**
+ * A keyboard focus move that crossed the bounds of the displayed month, waiting for the adjacent
+ * month to be loaded.
+ *
+ * Grid indexes of the new month are resolved by locating [anchorDate], a day displayed in both the
+ * previous and the new grid (the first day of the grid when going backward, the last one when going
+ * forward), and shifting [targetIndex] accordingly.
+ *
+ * @param T The date type.
+ * @property anchorDate The date used to align the previous grid with the new one.
+ * @property anchorIndex The index of [anchorDate] in the previous grid.
+ * @property targetIndex The index of the day to focus, relative to the previous grid. Can be out
+ * of its bounds.
+ * @property fromIndex The index of the day the keyboard move started from, in the previous grid.
+ * @property offset The offset of the keyboard move, used to skip non-selectable days.
+ * @property toPreviousMonth Whether the previous month was loaded, as opposed to the next one.
+ */
+private class PendingDayFocus<T>(
+    val anchorDate: T,
+    val anchorIndex: Int,
+    val targetIndex: Int,
+    val fromIndex: Int,
+    val offset: Int,
+    val toPreviousMonth: Boolean
+) {
+    fun resolveIn(days: List<CalendarMenuData.MonthDay<T>>): Int? {
+        val newAnchorIndex = days.indexOfFirst { it.date == anchorDate }
+        if (newAnchorIndex < 0) return null
+        return (targetIndex + newAnchorIndex - anchorIndex).takeIf { it in days.indices }
+    }
+}
+
+/**
+ * Keyboard focus navigation between the day items of the calendar grid.
+ *
+ * Non-selectable days are skipped, and moving past the bounds of the displayed month loads the
+ * adjacent one before focusing the target day. If the adjacent month has no selectable day in that
+ * direction, the original month is loaded back and its day refocused.
+ *
+ * @param T The date type.
+ */
+@Stable
+private class DayFocusNavigation<T> {
+
+    var days: List<CalendarMenuData.MonthDay<T>> = emptyList()
+        private set
+
+    /** A [FocusRequester] per day item, indexed like the flattened grid. */
+    var focusRequesters: List<FocusRequester> = emptyList()
+        private set
+
+    var selectableDates: SelectableDates<T> = SelectableDates { true }
+    var onLoadPreviousMonth: () -> Unit = {}
+    var onLoadNextMonth: () -> Unit = {}
+
+    private var pendingDayFocus: PendingDayFocus<T>? = null
+    private var restoredDayFocusIndex: Int? = null
+
+    fun updateDays(newDays: List<CalendarMenuData.MonthDay<T>>) {
+        if (newDays.size != focusRequesters.size) {
+            focusRequesters = List(newDays.size) { FocusRequester() }
+        }
+        days = newDays
+    }
+
+    /**
+     * Moves the focus from the day at [fromIndex] by [offset] grid cells, loading the adjacent
+     * month when the target is out of the displayed month.
+     */
+    fun moveFocus(fromIndex: Int, offset: Int) {
+        val targetIndex = firstSelectableOrOutOfMonth(fromIndex + offset, offset)
+        if (isInMonth(targetIndex)) {
+            focusRequesters[targetIndex].requestFocus()
+            return
+        }
+        val toPreviousMonth = targetIndex < days.indexOfFirst { !it.isOutOfMonth }
+        val anchorIndex = if (toPreviousMonth) 0 else days.lastIndex
+        pendingDayFocus = PendingDayFocus(
+            anchorDate = days[anchorIndex].date,
+            anchorIndex = anchorIndex,
+            targetIndex = targetIndex,
+            fromIndex = fromIndex,
+            offset = offset,
+            toPreviousMonth = toPreviousMonth
+        )
+        if (toPreviousMonth) onLoadPreviousMonth() else onLoadNextMonth()
+    }
+
+    /** Applies a focus move pending on a month change, once the new [days] are displayed. */
+    fun onDaysDisplayed() {
+        restoredDayFocusIndex?.let { focusRequesters.getOrNull(it)?.requestFocus() }
+        restoredDayFocusIndex = null
+
+        val pending = pendingDayFocus ?: return
+        pendingDayFocus = null
+        val resolved = pending.resolveIn(days) ?: return
+        val target = firstSelectableOrOutOfMonth(resolved, pending.offset)
+        if (isInMonth(target)) {
+            focusRequesters[target].requestFocus()
+        } else {
+            // No selectable day in that direction: go back to the month the move started from and
+            // focus its day again, as it may have lost focus while showing a disabled day.
+            restoredDayFocusIndex = pending.fromIndex
+            if (pending.toPreviousMonth) onLoadNextMonth() else onLoadPreviousMonth()
+        }
+    }
+
+    private fun isInMonth(index: Int): Boolean = days.getOrNull(index)?.isOutOfMonth == false
+
+    /**
+     * Returns the index of the first selectable day of the displayed month from [index], stepping
+     * by [offset], or the first index falling outside of the displayed month.
+     */
+    private fun firstSelectableOrOutOfMonth(index: Int, offset: Int): Int {
+        var target = index
+        while (isInMonth(target) && !selectableDates.isSelectable(days[target].date)) {
+            target += offset
+        }
+        return target
+    }
+}
+
+@Composable
+private fun <T> rememberDayFocusNavigation(
+    calendar: CalendarMenuData<T>,
+    selectableDates: SelectableDates<T>,
+    onLoadPreviousMonth: () -> Unit,
+    onLoadNextMonth: () -> Unit
+): DayFocusNavigation<T> {
+    val navigation = remember { DayFocusNavigation<T>() }
+    navigation.selectableDates = selectableDates
+    navigation.onLoadPreviousMonth = onLoadPreviousMonth
+    navigation.onLoadNextMonth = onLoadNextMonth
+    remember(calendar) { navigation.updateDays(calendar.daysMatrix.flatten()) }
+
+    // Once a new month is displayed, focus the day the keyboard navigation was heading to.
+    LaunchedEffect(navigation.days) { navigation.onDaysDisplayed() }
+
+    return navigation
 }
 
 @Composable
@@ -176,7 +326,6 @@ internal fun <T> CalendarMenu(
     onDayHovered: ((T?) -> Unit)? = null,
 ) {
     val theme = Carbon.theme
-    val focusManager = LocalFocusManager.current
     val adaptation = LocalCarbonAdaptation.current
 
     val regularTextStyle = Carbon.typography.bodyCompact01.copy(color = theme.textPrimary)
@@ -201,11 +350,20 @@ internal fun <T> CalendarMenu(
         with(dayOfWeekNames.names) { listOf(last()) + dropLast(1) }
     }
 
-    var hoveredDate by remember { mutableStateOf<T?>(null) }
+    // Day hovered by the pointer or focused with the keyboard, previewed as a range endpoint.
+    var highlightedDate by remember { mutableStateOf<T?>(null) }
 
-    LaunchedEffect(hoveredDate) {
-        onDayHovered?.invoke(hoveredDate)
+    LaunchedEffect(highlightedDate) {
+        onDayHovered?.invoke(highlightedDate)
     }
+
+    val dayFocusNavigation = rememberDayFocusNavigation(
+        calendar = calendar,
+        selectableDates = selectableDates,
+        onLoadPreviousMonth = onLoadPreviousMonth,
+        onLoadNextMonth = onLoadNextMonth
+    )
+    val daysPerWeek = calendar.daysMatrix.firstOrNull()?.size ?: DAYS_PER_WEEK
 
     CarbonLayer {
         Column(
@@ -265,12 +423,13 @@ internal fun <T> CalendarMenu(
             }
 
             Column {
-                calendar.daysMatrix.forEach { week ->
+                calendar.daysMatrix.forEachIndexed { weekIndex, week ->
                     Row(
                         modifier = Modifier.height(SpacingScale.spacing08),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        week.forEach { day ->
+                        week.forEachIndexed { dayIndex, day ->
+                            val index = weekIndex * daysPerWeek + dayIndex
                             CalendarDayItem(
                                 day = day.dateString,
                                 isEnabled = selectableDates.isSelectable(day.date),
@@ -279,18 +438,21 @@ internal fun <T> CalendarMenu(
                                 isOutOfMonth = day.isOutOfMonth,
                                 rangeRole = rangeRoleProvider?.invoke(day.date)
                                     ?: DayRangeRole.None,
-                                onHoverChange = { hovered ->
-                                    if (hovered) {
-                                        hoveredDate = day.date
-                                    } else if (hoveredDate == day.date) {
-                                        hoveredDate = null
+                                onHighlightChange = { highlighted ->
+                                    if (highlighted) {
+                                        highlightedDate = day.date
+                                    } else if (highlightedDate == day.date) {
+                                        highlightedDate = null
                                     }
                                 },
                                 textStyles = dayTextStyles,
                                 indication = dayItemIndication,
                                 onClick = { onDayClicked(day.date) },
                                 modifier = Modifier
-                                    .menuKeyboardNavigation(focusManager = focusManager)
+                                    .menuKeyboardNavigation(daysPerWeek) { offset ->
+                                        dayFocusNavigation.moveFocus(index, offset)
+                                    }
+                                    .focusRequester(dayFocusNavigation.focusRequesters[index])
                                     .fillMaxHeight()
                                     .weight(1f)
                                     .testTag(
@@ -585,13 +747,15 @@ private fun CalendarDayItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     rangeRole: DayRangeRole = DayRangeRole.None,
-    onHoverChange: (Boolean) -> Unit = {},
+    onHighlightChange: (Boolean) -> Unit = {},
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val isHovered by interactionSource.collectIsHoveredAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
 
-    LaunchedEffect(isHovered) {
-        onHoverChange(isHovered)
+    // A day is highlighted when hovered with a pointer or focused with the keyboard.
+    LaunchedEffect(isHovered, isFocused) {
+        onHighlightChange(isHovered || isFocused)
     }
 
     val isSelectedOrEndpoint = isSelected ||
