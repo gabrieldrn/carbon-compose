@@ -48,6 +48,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration
@@ -782,4 +783,70 @@ class CalendarDatePickerMenuTest {
         onNodeWithTag(finalDateTag, useUnmergedTree = true)
             .assertIsFocused()
     }
+
+    private fun ComposeUiTest.validateArrowKeysCrossMonth(
+        key: Key,
+        repeat: Int,
+        expectedDate: LocalDate,
+        expectMonthChange: Boolean = true
+    ) {
+        setupUi()
+
+        expanded = true
+        waitForIdle()
+
+        val initialMonth = datePickerState.calendarMenuData.value.monthName
+
+        onNodeWithTag("${CalendarDatePickerTestTags.MENU_DAY_ITEM}_$today", useUnmergedTree = true)
+            .requestFocus()
+            .performKeyInput { repeat(repeat) { pressKey(key) } }
+
+        waitForIdle()
+
+        onNodeWithTag(
+            "${CalendarDatePickerTestTags.MENU_DAY_ITEM}_$expectedDate",
+            useUnmergedTree = true
+        ).assertIsFocused()
+
+        val month = datePickerState.calendarMenuData.value.monthName
+        if (expectMonthChange) {
+            assertNotEquals(initialMonth, month)
+        } else {
+            assertEquals(initialMonth, month)
+        }
+    }
+
+    @Test
+    @AndroidExcluded
+    fun calendarDatePickerMenu_arrowLeftOnFirstDay_focusesLastDayOfPreviousMonth() =
+        runWithAdaptation {
+            validateArrowKeysCrossMonth(Key.DirectionLeft, 1, LocalDate(2024, 12, 31))
+        }
+
+    @Test
+    @AndroidExcluded
+    fun calendarDatePickerMenu_arrowUpOnFirstWeek_focusesDayOfPreviousMonth() =
+        runWithAdaptation {
+            validateArrowKeysCrossMonth(Key.DirectionUp, 1, LocalDate(2024, 12, 25))
+        }
+
+    @Test
+    @AndroidExcluded
+    fun calendarDatePickerMenu_arrowDownOnLastWeek_focusesDayOfNextMonth() =
+        runWithAdaptation {
+            validateArrowKeysCrossMonth(Key.DirectionDown, 5, LocalDate(2025, 2, 5))
+        }
+
+    @Test
+    @AndroidExcluded
+    fun calendarDatePickerMenu_arrowKeysTowardDisabledMonth_keepFocusInMonth() =
+        runWithAdaptation {
+            selectableDates = SelectableDates { it >= today }
+            validateArrowKeysCrossMonth(
+                key = Key.DirectionLeft,
+                repeat = 1,
+                expectedDate = today,
+                expectMonthChange = false
+            )
+        }
 }

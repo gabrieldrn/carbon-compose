@@ -39,9 +39,12 @@ import com.gabrieldrn.carbon.catalog.ic_checkmark_filled
 import com.gabrieldrn.carbon.catalog.ic_unknown_filled
 import com.gabrieldrn.carbon.catalog.ic_warning_filled
 import com.gabrieldrn.carbon.datepicker.CalendarDatePicker
+import com.gabrieldrn.carbon.datepicker.CalendarRangeDatePicker
+import com.gabrieldrn.carbon.datepicker.DateRangeEndpoint
 import com.gabrieldrn.carbon.datepicker.SimpleDateInput
 import com.gabrieldrn.carbon.datepicker.rememberApproximateSimpleDateInputState
 import com.gabrieldrn.carbon.datepicker.rememberCalendarDatePickerState
+import com.gabrieldrn.carbon.datepicker.rememberCalendarRangeDatePickerState
 import com.gabrieldrn.carbon.datepicker.rememberMemorableSimpleDateInputState
 import com.gabrieldrn.carbon.dropdown.Dropdown
 import com.gabrieldrn.carbon.dropdown.base.toDropdownOptions
@@ -67,7 +70,8 @@ import kotlin.time.ExperimentalTime
 
 private enum class DatePickerVariant(val label: String) {
     DateInput("Date input"),
-    CalendarDatePicker("Calendar date picker");
+    CalendarDatePicker("Calendar date picker"),
+    CalendarRangeDatePicker("Range calendar date picker");
 
     companion object {
         fun fromLabel(label: String) = DatePickerVariant.entries.first { it.label == label }
@@ -127,6 +131,12 @@ fun DatePickerDemoScreen(
                 DatePickerVariant.CalendarDatePicker -> CalendarDatePickerDemo(
                     variant = datePickerVariant,
                     effectiveInputState = effectiveInputState,
+                    isFieldValid = isFieldValid,
+                    onFieldValidation = remember { { isFieldValid = it } }
+                )
+                DatePickerVariant.CalendarRangeDatePicker -> CalendarRangeDatePickerDemo(
+                    variant = datePickerVariant,
+                    inputState = inputState,
                     isFieldValid = isFieldValid,
                     onFieldValidation = remember { { isFieldValid = it } }
                 )
@@ -267,6 +277,82 @@ private fun CalendarDatePickerDemo(
         FieldDebugSection(
             isFieldValid = isFieldValid,
             inputValue = state.selectedDate.toString().uppercase(),
+            modifier = Modifier.padding(top = SpacingScale.spacing05)
+        )
+    }
+}
+
+@Composable
+private fun CalendarRangeDatePickerDemo(
+    variant: DatePickerVariant,
+    inputState: TextInputState,
+    isFieldValid: Boolean?,
+    onFieldValidation: (Boolean?) -> Unit
+) {
+    var isExpanded by remember { mutableStateOf(false) }
+    var isStartValid by remember { mutableStateOf<Boolean?>(null) }
+    var isEndValid by remember { mutableStateOf<Boolean?>(null) }
+
+    LaunchedEffect(variant) {
+        isExpanded = false
+        isStartValid = null
+        isEndValid = null
+    }
+
+    // Each field only turns into an error when its own value is invalid.
+    fun fieldState(isValid: Boolean?): TextInputState = when (inputState) {
+        TextInputState.Warning if isValid == false -> TextInputState.Error
+        TextInputState.Enabled if isValid == false -> TextInputState.Error
+        else -> inputState
+    }
+
+    val state = rememberCalendarRangeDatePickerState(
+        today = today,
+        dateFormat = localDateFormat,
+        selectableDates = { it != today.plus(1, DateTimeUnit.DAY) },
+        // Remembered: the state is keyed on this callback.
+        onFieldValidation = remember(onFieldValidation) {
+            { endpoint, isValid ->
+                when (endpoint) {
+                    DateRangeEndpoint.Start -> isStartValid = isValid
+                    DateRangeEndpoint.End -> isEndValid = isValid
+                }
+                onFieldValidation(isValid)
+            }
+        }
+    )
+
+    var startValue by remember {
+        mutableStateOf(state.selectedStartDate?.let(localDateFormat::format) ?: "")
+    }
+    var endValue by remember {
+        mutableStateOf(state.selectedEndDate?.let(localDateFormat::format) ?: "")
+    }
+
+    CalendarRangeDatePicker(
+        datePickerState = state,
+        startLabel = "Start date",
+        endLabel = "End date",
+        startValue = startValue,
+        endValue = endValue,
+        expanded = isExpanded,
+        startPlaceholderText = "yyyy/mm/dd",
+        endPlaceholderText = "yyyy/mm/dd",
+        startHelperText = "year/month/day",
+        endHelperText = "year/month/day",
+        startInputState = fieldState(isStartValid),
+        endInputState = fieldState(isEndValid),
+        onStartValueChange = { startValue = it },
+        onEndValueChange = { endValue = it },
+        onExpandedChange = { isExpanded = it },
+        onDismissRequest = { isExpanded = false },
+        modifier = Modifier.padding(vertical = SpacingScale.spacing07)
+    )
+
+    CarbonLayer {
+        FieldDebugSection(
+            isFieldValid = isFieldValid,
+            inputValue = "${state.selectedStartDate} – ${state.selectedEndDate}".uppercase(),
             modifier = Modifier.padding(top = SpacingScale.spacing05)
         )
     }

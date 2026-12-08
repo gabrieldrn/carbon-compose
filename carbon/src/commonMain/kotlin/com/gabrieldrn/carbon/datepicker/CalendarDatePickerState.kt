@@ -293,79 +293,13 @@ private class CalendarDatePickerStateImpl(
 
     inner class CalendarMenuDataImpl(val yearMonth: YearMonth) : CalendarMenuData<LocalDate> {
 
-        override val daysMatrix: List<List<CalendarMenuData.MonthDay<LocalDate>>>
+        override val daysMatrix: List<List<CalendarMenuData.MonthDay<LocalDate>>> =
+            buildCalendarDaysMatrix(yearMonth)
         override val yearName: String = yearFormat.format(yearMonth)
         override val monthName: String = monthFormat.format(yearMonth)
-
-        init {
-            val firstDayCurrentMonth = yearMonth.firstDay
-            val previousMonth = yearMonth.minusMonth()
-            val nextMonth = yearMonth.plusMonth()
-            val previousMonthLastDay = previousMonth.numberOfDays
-
-            var prevMonthDaysCount = firstDayCurrentMonth.dayOfWeek.dayNumber
-
-            var monthDayCount = 1
-            var nextMonthDayCount = 1
-
-            daysMatrix = buildList {
-                repeat(CALENDAR_WEEKS) {
-                    buildList {
-                        repeat(DAYS_IN_WEEK) {
-                            add(
-                                when {
-                                    prevMonthDaysCount > 0 -> {
-                                        val date = previousMonth.onDay(
-                                            previousMonthLastDay - prevMonthDaysCount-- + 1
-                                        )
-                                        CalendarMenuData.MonthDay(
-                                            date = date,
-                                            dateString = date.day.toString(),
-                                            isOutOfMonth = true,
-                                        )
-                                    }
-
-                                    monthDayCount <= yearMonth.numberOfDays -> {
-                                        val date = yearMonth.onDay(monthDayCount++)
-                                        CalendarMenuData.MonthDay(
-                                            date = date,
-                                            dateString = date.day.toString(),
-                                            isOutOfMonth = false,
-                                        )
-                                    }
-
-                                    else -> {
-                                        val date = nextMonth.onDay(nextMonthDayCount++)
-                                        CalendarMenuData.MonthDay(
-                                            date = date,
-                                            dateString = date.day.toString(),
-                                            isOutOfMonth = true,
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    }.let(::add)
-                }
-            }
-        }
     }
 
     companion object {
-
-        private const val CALENDAR_WEEKS = 6
-        private val DAYS_IN_WEEK = DayOfWeek.entries.count()
-
-        private val DayOfWeek.dayNumber
-            get() = when (this) {
-                DayOfWeek.SUNDAY -> 0
-                DayOfWeek.MONDAY -> 1
-                DayOfWeek.TUESDAY -> 2
-                DayOfWeek.WEDNESDAY -> 3
-                DayOfWeek.THURSDAY -> 4
-                DayOfWeek.FRIDAY -> 5
-                DayOfWeek.SATURDAY -> 6
-            }
 
         /**
          * Default [Saver] implementation for [CalendarDatePickerStateImpl].
@@ -399,5 +333,80 @@ private class CalendarDatePickerStateImpl(
                 )
             }
         )
+    }
+}
+
+private const val CALENDAR_WEEKS = 6
+private val DAYS_IN_WEEK = DayOfWeek.entries.count()
+
+private val DayOfWeek.dayNumber
+    get() = when (this) {
+        DayOfWeek.SUNDAY -> 0
+        DayOfWeek.MONDAY -> 1
+        DayOfWeek.TUESDAY -> 2
+        DayOfWeek.WEDNESDAY -> 3
+        DayOfWeek.THURSDAY -> 4
+        DayOfWeek.FRIDAY -> 5
+        DayOfWeek.SATURDAY -> 6
+    }
+
+/**
+ * Builds the 6x7 matrix of [CalendarMenuData.MonthDay] for the given [yearMonth], padding the grid
+ * with the trailing days of the previous month and the leading days of the next month.
+ *
+ * Shared by both the single and range calendar date picker states.
+ */
+internal fun buildCalendarDaysMatrix(
+    yearMonth: YearMonth
+): List<List<CalendarMenuData.MonthDay<LocalDate>>> {
+    val firstDayCurrentMonth = yearMonth.firstDay
+    val previousMonth = yearMonth.minusMonth()
+    val nextMonth = yearMonth.plusMonth()
+    val previousMonthLastDay = previousMonth.numberOfDays
+
+    var prevMonthDaysCount = firstDayCurrentMonth.dayOfWeek.dayNumber
+
+    var monthDayCount = 1
+    var nextMonthDayCount = 1
+
+    return buildList {
+        repeat(CALENDAR_WEEKS) {
+            buildList {
+                repeat(DAYS_IN_WEEK) {
+                    add(
+                        when {
+                            prevMonthDaysCount > 0 -> {
+                                val date = previousMonth.onDay(
+                                    previousMonthLastDay - prevMonthDaysCount-- + 1
+                                )
+                                CalendarMenuData.MonthDay(
+                                    date = date,
+                                    dateString = date.day.toString(),
+                                    isOutOfMonth = true,
+                                )
+                            }
+
+                            monthDayCount <= yearMonth.numberOfDays -> {
+                                val date = yearMonth.onDay(monthDayCount++)
+                                CalendarMenuData.MonthDay(
+                                    date = date,
+                                    dateString = date.day.toString(),
+                                    isOutOfMonth = false,
+                                )
+                            }
+
+                            else -> {
+                                val date = nextMonth.onDay(nextMonthDayCount++)
+                                CalendarMenuData.MonthDay(
+                                    date = date,
+                                    dateString = date.day.toString(),
+                                    isOutOfMonth = true,
+                                )
+                            }
+                        }
+                    )
+                }
+            }.let(::add)
+        }
     }
 }

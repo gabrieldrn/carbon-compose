@@ -37,14 +37,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
@@ -59,7 +62,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -96,6 +98,8 @@ import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
 
 internal val calendarMenuWidth = 288.dp
+
+private const val DAYS_PER_WEEK = 7
 
 /**
  * Provides the calendar data structure for displaying a month view in a date picker calendar menu.
@@ -144,45 +148,200 @@ public interface CalendarMenuData<T> {
     )
 }
 
+/**
+ * Moves the keyboard focus between day items with the arrow keys: left/right move by one day and
+ * up/down by one week. [onMove] receives the offset, in grid cells, to apply to the focused day.
+ */
 private fun Modifier.menuKeyboardNavigation(
-    focusManager: FocusManager,
+    daysPerWeek: Int,
+    onMove: (offset: Int) -> Unit,
 ) = onPreviewKeyEvent {
-    if (it.type == KeyEventType.KeyDown) when (it.key) {
-        Key.DirectionLeft -> focusManager.moveFocus(FocusDirection.Previous)
-        Key.DirectionRight -> focusManager.moveFocus(FocusDirection.Next)
-        Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
-        Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
-        else -> false
-    } else false
+    if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    val offset = when (it.key) {
+        Key.DirectionLeft -> -1
+        Key.DirectionRight -> 1
+        Key.DirectionUp -> -daysPerWeek
+        Key.DirectionDown -> daysPerWeek
+        else -> return@onPreviewKeyEvent false
+    }
+    onMove(offset)
+    true
+}
+
+/**
+ * A keyboard focus move that crossed the bounds of the displayed month, waiting for the adjacent
+ * month to be loaded.
+ *
+ * Grid indexes of the new month are resolved by locating [anchorDate], a day displayed in both the
+ * previous and the new grid (the first day of the grid when going backward, the last one when going
+ * forward), and shifting [targetIndex] accordingly.
+ *
+ * @param T The date type.
+ * @property anchorDate The date used to align the previous grid with the new one.
+ * @property anchorIndex The index of [anchorDate] in the previous grid.
+ * @property targetIndex The index of the day to focus, relative to the previous grid. Can be out
+ * of its bounds.
+ * @property fromIndex The index of the day the keyboard move started from, in the previous grid.
+ * @property offset The offset of the keyboard move, used to skip non-selectable days.
+ * @property toPreviousMonth Whether the previous month was loaded, as opposed to the next one.
+ */
+private class PendingDayFocus<T>(
+    val anchorDate: T,
+    val anchorIndex: Int,
+    val targetIndex: Int,
+    val fromIndex: Int,
+    val offset: Int,
+    val toPreviousMonth: Boolean
+) {
+    fun resolveIn(days: List<CalendarMenuData.MonthDay<T>>): Int? {
+        val newAnchorIndex = days.indexOfFirst { it.date == anchorDate }
+        if (newAnchorIndex < 0) return null
+        return (targetIndex + newAnchorIndex - anchorIndex).takeIf { it in days.indices }
+    }
+}
+
+/**
+ * Keyboard focus navigation between the day items of the calendar grid.
+ *
+ * Non-selectable days are skipped, and moving past the bounds of the displayed month loads the
+ * adjacent one before focusing the target day. If the adjacent month has no selectable day in that
+ * direction, the original month is loaded back and its day refocused.
+ *
+ * @param T The date type.
+ */
+@Stable
+private class DayFocusNavigation<T> {
+
+    var days: List<CalendarMenuData.MonthDay<T>> = emptyList()
+        private set
+
+    /** A [FocusRequester] per day item, indexed like the flattened grid. */
+    var focusRequesters: List<FocusRequester> = emptyList()
+        private set
+
+    var selectableDates: SelectableDates<T> = SelectableDates { true }
+    var onLoadPreviousMonth: () -> Unit = {}
+    var onLoadNextMonth: () -> Unit = {}
+
+    private var pendingDayFocus: PendingDayFocus<T>? = null
+    private var restoredDayFocusIndex: Int? = null
+
+    fun updateDays(newDays: List<CalendarMenuData.MonthDay<T>>) {
+        if (newDays.size != focusRequesters.size) {
+            focusRequesters = List(newDays.size) { FocusRequester() }
+        }
+        days = newDays
+    }
+
+    /**
+     * Moves the focus from the day at [fromIndex] by [offset] grid cells, loading the adjacent
+     * month when the target is out of the displayed month.
+     */
+    fun moveFocus(fromIndex: Int, offset: Int) {
+        val targetIndex = firstSelectableOrOutOfMonth(fromIndex + offset, offset)
+        if (isInMonth(targetIndex)) {
+            focusRequesters[targetIndex].requestFocus()
+            return
+        }
+        val toPreviousMonth = targetIndex < days.indexOfFirst { !it.isOutOfMonth }
+        val anchorIndex = if (toPreviousMonth) 0 else days.lastIndex
+        pendingDayFocus = PendingDayFocus(
+            anchorDate = days[anchorIndex].date,
+            anchorIndex = anchorIndex,
+            targetIndex = targetIndex,
+            fromIndex = fromIndex,
+            offset = offset,
+            toPreviousMonth = toPreviousMonth
+        )
+        if (toPreviousMonth) onLoadPreviousMonth() else onLoadNextMonth()
+    }
+
+    /** Applies a focus move pending on a month change, once the new [days] are displayed. */
+    fun onDaysDisplayed() {
+        restoredDayFocusIndex?.let { focusRequesters.getOrNull(it)?.requestFocus() }
+        restoredDayFocusIndex = null
+
+        val pending = pendingDayFocus ?: return
+        pendingDayFocus = null
+        val resolved = pending.resolveIn(days) ?: return
+        val target = firstSelectableOrOutOfMonth(resolved, pending.offset)
+        if (isInMonth(target)) {
+            focusRequesters[target].requestFocus()
+        } else {
+            // No selectable day in that direction: go back to the month the move started from and
+            // focus its day again, as it may have lost focus while showing a disabled day.
+            restoredDayFocusIndex = pending.fromIndex
+            if (pending.toPreviousMonth) onLoadNextMonth() else onLoadPreviousMonth()
+        }
+    }
+
+    private fun isInMonth(index: Int): Boolean = days.getOrNull(index)?.isOutOfMonth == false
+
+    /**
+     * Returns the index of the first selectable day of the displayed month from [index], stepping
+     * by [offset], or the first index falling outside of the displayed month.
+     */
+    private fun firstSelectableOrOutOfMonth(index: Int, offset: Int): Int {
+        var target = index
+        while (isInMonth(target) && !selectableDates.isSelectable(days[target].date)) {
+            target += offset
+        }
+        return target
+    }
+}
+
+@Composable
+private fun <T> rememberDayFocusNavigation(
+    calendar: CalendarMenuData<T>,
+    selectableDates: SelectableDates<T>,
+    onLoadPreviousMonth: () -> Unit,
+    onLoadNextMonth: () -> Unit
+): DayFocusNavigation<T> {
+    val navigation = remember { DayFocusNavigation<T>() }
+    navigation.selectableDates = selectableDates
+    navigation.onLoadPreviousMonth = onLoadPreviousMonth
+    navigation.onLoadNextMonth = onLoadNextMonth
+    remember(calendar) { navigation.updateDays(calendar.daysMatrix.flatten()) }
+
+    // Once a new month is displayed, focus the day the keyboard navigation was heading to.
+    LaunchedEffect(navigation.days) { navigation.onDaysDisplayed() }
+
+    return navigation
 }
 
 @Composable
 internal fun <T> CalendarMenu(
-    datePickerState: CalendarDatePickerState<T>,
+    calendar: CalendarMenuData<T>,
+    today: T,
+    selectableDates: SelectableDates<T>,
     onDayClicked: (T) -> Unit,
+    onLoadPreviousMonth: () -> Unit,
+    onLoadNextMonth: () -> Unit,
+    onLoadPreviousYear: () -> Unit,
+    onLoadNextYear: () -> Unit,
     modifier: Modifier = Modifier,
     dayOfWeekNames: DayOfWeekNames = DayOfWeekNames.ENGLISH_ABBREVIATED,
+    selectedDate: T? = null,
+    rangeRoleProvider: ((T) -> DayRangeRole)? = null,
+    onDayHovered: ((T?) -> Unit)? = null,
 ) {
     val theme = Carbon.theme
-    val focusManager = LocalFocusManager.current
     val adaptation = LocalCarbonAdaptation.current
 
     val regularTextStyle = Carbon.typography.bodyCompact01.copy(color = theme.textPrimary)
 
-    val calendar by datePickerState.calendarMenuData
-
-    val outOfMonthTextStyle = regularTextStyle.copy(color = theme.textSecondary)
-
-    val todayDayTextStyle = regularTextStyle.copy(
-        color = theme.linkPrimary,
-        fontWeight = FontWeight.SemiBold
-    )
-
-    val disabledDayTextStyle = regularTextStyle.copy(color = theme.textDisabled)
-
-    val selectedDayTextStyle = regularTextStyle.copy(
-        color = theme.textOnColor,
-        fontWeight = FontWeight.SemiBold
+    val dayTextStyles = CalendarDayTextStyles(
+        regular = regularTextStyle,
+        outOfMonth = regularTextStyle.copy(color = theme.textSecondary),
+        today = regularTextStyle.copy(
+            color = theme.linkPrimary,
+            fontWeight = FontWeight.SemiBold
+        ),
+        disabled = regularTextStyle.copy(color = theme.textDisabled),
+        selected = regularTextStyle.copy(
+            color = theme.textOnColor,
+            fontWeight = FontWeight.SemiBold
+        )
     )
 
     val dayItemIndication = remember(theme) { FocusIndication(theme) }
@@ -190,6 +349,21 @@ internal fun <T> CalendarMenu(
     val rotatedDayOfWeekNames = remember(dayOfWeekNames) {
         with(dayOfWeekNames.names) { listOf(last()) + dropLast(1) }
     }
+
+    // Day hovered by the pointer or focused with the keyboard, previewed as a range endpoint.
+    var highlightedDate by remember { mutableStateOf<T?>(null) }
+
+    LaunchedEffect(highlightedDate) {
+        onDayHovered?.invoke(highlightedDate)
+    }
+
+    val dayFocusNavigation = rememberDayFocusNavigation(
+        calendar = calendar,
+        selectableDates = selectableDates,
+        onLoadPreviousMonth = onLoadPreviousMonth,
+        onLoadNextMonth = onLoadNextMonth
+    )
+    val daysPerWeek = calendar.daysMatrix.firstOrNull()?.size ?: DAYS_PER_WEEK
 
     CarbonLayer {
         Column(
@@ -210,10 +384,10 @@ internal fun <T> CalendarMenu(
             if (adaptation == Adaptation.Touchscreens) {
                 TouchscreenYearMonthSelector(
                     calendar = calendar,
-                    onLoadPreviousMonth = datePickerState::onLoadPreviousMonth,
-                    onLoadNextMonth = datePickerState::onLoadNextMonth,
-                    onLoadPreviousYear = datePickerState::onLoadPreviousYear,
-                    onLoadNextYear = datePickerState::onLoadNextYear,
+                    onLoadPreviousMonth = onLoadPreviousMonth,
+                    onLoadNextMonth = onLoadNextMonth,
+                    onLoadPreviousYear = onLoadPreviousYear,
+                    onLoadNextYear = onLoadNextYear,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(CalendarDatePickerTestTags.MENU_TOUCHSCREEN_YEARMONTH_SELECTOR)
@@ -221,10 +395,10 @@ internal fun <T> CalendarMenu(
             } else {
                 DefaultYearMonthSelector(
                     calendar = calendar,
-                    onLoadPreviousMonth = datePickerState::onLoadPreviousMonth,
-                    onLoadNextMonth = datePickerState::onLoadNextMonth,
-                    onLoadPreviousYear = datePickerState::onLoadPreviousYear,
-                    onLoadNextYear = datePickerState::onLoadNextYear,
+                    onLoadPreviousMonth = onLoadPreviousMonth,
+                    onLoadNextMonth = onLoadNextMonth,
+                    onLoadPreviousYear = onLoadPreviousYear,
+                    onLoadNextYear = onLoadNextYear,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(CalendarDatePickerTestTags.MENU_DEFAULT_YEARMONTH_SELECTOR)
@@ -249,28 +423,36 @@ internal fun <T> CalendarMenu(
             }
 
             Column {
-                calendar.daysMatrix.forEach { week ->
+                calendar.daysMatrix.forEachIndexed { weekIndex, week ->
                     Row(
                         modifier = Modifier.height(SpacingScale.spacing08),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        week.forEach { day ->
+                        week.forEachIndexed { dayIndex, day ->
+                            val index = weekIndex * daysPerWeek + dayIndex
                             CalendarDayItem(
                                 day = day.dateString,
-                                isEnabled = datePickerState.selectableDates
-                                    .isSelectable(day.date),
-                                isToday = day.date == datePickerState.today,
-                                isSelected = day.date == datePickerState.selectedDate,
+                                isEnabled = selectableDates.isSelectable(day.date),
+                                isToday = day.date == today,
+                                isSelected = day.date == selectedDate,
                                 isOutOfMonth = day.isOutOfMonth,
-                                regularTextStyle = regularTextStyle,
-                                disabledDayTextStyle = disabledDayTextStyle,
-                                outOfMonthTextStyle = outOfMonthTextStyle,
-                                todayDayTextStyle = todayDayTextStyle,
-                                selectedDayTextStyle = selectedDayTextStyle,
+                                rangeRole = rangeRoleProvider?.invoke(day.date)
+                                    ?: DayRangeRole.None,
+                                onHighlightChange = { highlighted ->
+                                    if (highlighted) {
+                                        highlightedDate = day.date
+                                    } else if (highlightedDate == day.date) {
+                                        highlightedDate = null
+                                    }
+                                },
+                                textStyles = dayTextStyles,
                                 indication = dayItemIndication,
                                 onClick = { onDayClicked(day.date) },
                                 modifier = Modifier
-                                    .menuKeyboardNavigation(focusManager = focusManager)
+                                    .menuKeyboardNavigation(daysPerWeek) { offset ->
+                                        dayFocusNavigation.moveFocus(index, offset)
+                                    }
+                                    .focusRequester(dayFocusNavigation.focusRequesters[index])
                                     .fillMaxHeight()
                                     .weight(1f)
                                     .testTag(
@@ -560,17 +742,25 @@ private fun CalendarDayItem(
     isToday: Boolean,
     isSelected: Boolean,
     isOutOfMonth: Boolean,
-    regularTextStyle: TextStyle,
-    disabledDayTextStyle: TextStyle,
-    outOfMonthTextStyle: TextStyle,
-    todayDayTextStyle: TextStyle,
-    selectedDayTextStyle: TextStyle,
+    textStyles: CalendarDayTextStyles,
     indication: Indication,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    rangeRole: DayRangeRole = DayRangeRole.None,
+    onHighlightChange: (Boolean) -> Unit = {},
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val isHovered by interactionSource.collectIsHoveredAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
+    // A day is highlighted when hovered with a pointer or focused with the keyboard.
+    LaunchedEffect(isHovered, isFocused) {
+        onHighlightChange(isHovered || isFocused)
+    }
+
+    val isSelectedOrEndpoint = isSelected ||
+        rangeRole == DayRangeRole.Start ||
+        rangeRole == DayRangeRole.End
 
     Box(
         contentAlignment = Alignment.Center,
@@ -584,7 +774,8 @@ private fun CalendarDayItem(
             .pointerHoverIcon(PointerIcon.Hand)
             .background(
                 when {
-                    isSelected -> Carbon.theme.backgroundBrand
+                    isSelectedOrEndpoint -> Carbon.theme.backgroundBrand
+                    rangeRole == DayRangeRole.InRange -> Carbon.theme.highlight
                     isHovered -> Carbon.theme.layerHoverColor(Carbon.layer)
                     else -> Color.Transparent
                 }
@@ -592,17 +783,15 @@ private fun CalendarDayItem(
     ) {
         BasicText(
             text = day,
-            style = when {
-                !isEnabled && isToday -> todayDayTextStyle.merge(disabledDayTextStyle)
-                !isEnabled -> disabledDayTextStyle
-                isSelected -> selectedDayTextStyle
-                isToday -> todayDayTextStyle
-                isOutOfMonth -> outOfMonthTextStyle
-                else -> regularTextStyle
-            },
+            style = textStyles.styleFor(
+                isEnabled = isEnabled,
+                isToday = isToday,
+                isSelectedOrEndpoint = isSelectedOrEndpoint,
+                isOutOfMonth = isOutOfMonth
+            ),
         )
 
-        if (isToday && !isSelected) {
+        if (isToday && !isSelectedOrEndpoint) {
             Box(
                 modifier = Modifier
                     .padding(bottom = 8.dp)
@@ -612,6 +801,60 @@ private fun CalendarDayItem(
             )
         }
     }
+}
+
+/**
+ * The set of text styles used to render a day cell in the calendar menu, depending on its state.
+ */
+@Stable
+private class CalendarDayTextStyles(
+    val regular: TextStyle,
+    val outOfMonth: TextStyle,
+    val today: TextStyle,
+    val disabled: TextStyle,
+    val selected: TextStyle
+) {
+
+    fun styleFor(
+        isEnabled: Boolean,
+        isToday: Boolean,
+        isSelectedOrEndpoint: Boolean,
+        isOutOfMonth: Boolean
+    ): TextStyle = when {
+        !isEnabled && isToday -> today.merge(disabled)
+        !isEnabled -> disabled
+        isSelectedOrEndpoint -> selected
+        isToday -> today
+        isOutOfMonth -> outOfMonth
+        else -> regular
+    }
+}
+
+/**
+ * Convenience overload rendering a [CalendarMenu] for a single-date [CalendarDatePickerState],
+ * highlighting its [CalendarDatePickerState.selectedDate].
+ */
+@Composable
+internal fun <T> CalendarMenu(
+    datePickerState: CalendarDatePickerState<T>,
+    onDayClicked: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    dayOfWeekNames: DayOfWeekNames = DayOfWeekNames.ENGLISH_ABBREVIATED,
+) {
+    val calendar by datePickerState.calendarMenuData
+    CalendarMenu(
+        calendar = calendar,
+        today = datePickerState.today,
+        selectableDates = datePickerState.selectableDates,
+        onDayClicked = onDayClicked,
+        onLoadPreviousMonth = datePickerState::onLoadPreviousMonth,
+        onLoadNextMonth = datePickerState::onLoadNextMonth,
+        onLoadPreviousYear = datePickerState::onLoadPreviousYear,
+        onLoadNextYear = datePickerState::onLoadNextYear,
+        modifier = modifier,
+        dayOfWeekNames = dayOfWeekNames,
+        selectedDate = datePickerState.selectedDate,
+    )
 }
 
 @Preview
