@@ -18,13 +18,16 @@ package com.gabrieldrn.carbon.datepicker
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
@@ -55,6 +58,9 @@ import com.gabrieldrn.carbon.textinput.inputDecorator
  * (e.g. [com.gabrieldrn.carbon.textinput.TextInputState.Error]) after checking the validity
  * callback passed to the remember* function.
  *
+ * Text typed by the user is parsed by [state], and setting [SimpleDateInputState.selectedDate]
+ * writes the formatted date into [textFieldState].
+ *
  * (From [Date picker documentation](https://carbondesignsystem.com/components/date-picker/usage/#simple-date-input))
  *
  * @param T Date data type, determined by [SimpleDateInputState]. Most common types usually come
@@ -63,9 +69,8 @@ import com.gabrieldrn.carbon.textinput.inputDecorator
  * @param state A [SimpleDateInputState] that controls this component, holding the currently
  * selected date and the logic to parse typed input.
  * @param label Text that informs the user about the content they need to type in the field.
- * @param value The input [String] text to be shown in the text field.
- * @param onValueChange Callback triggered when the input service updates the text. The updated
- * text is passed as a parameter.
+ * @param textFieldState The [TextFieldState] holding the text and selection of the field. Create it
+ * with [rememberTextFieldState], initialized with the formatted initial date if any.
  * @param modifier Optional [Modifier] for this component.
  * @param placeholderText Optional hint text displayed when the field is empty, typically used to
  * convey the expected date format (e.g. `"mm/dd/yyyy"`).
@@ -77,9 +82,9 @@ import com.gabrieldrn.carbon.textinput.inputDecorator
  * [com.gabrieldrn.carbon.textinput.TextInputState.Disabled].
  * @param keyboardOptions Software keyboard options that contain configuration such as
  * [androidx.compose.ui.text.input.KeyboardType] and [androidx.compose.ui.text.input.ImeAction].
- * @param keyboardActions When the input service emits an IME action, the corresponding callback
- * is called. Note that this IME action may be different from what you specified in
- * [KeyboardOptions.imeAction].
+ * @param onKeyboardAction Called when the user presses the action button of the software keyboard.
+ * When `null`, the default behavior for the configured
+ * [androidx.compose.ui.text.input.ImeAction] is applied.
  * @param interactionSource The [MutableInteractionSource] representing the stream of
  * [androidx.compose.foundation.interaction.Interaction]s for this text field. You can create and
  * pass in your own remembered [MutableInteractionSource] if you want to observe interactions and
@@ -89,21 +94,21 @@ import com.gabrieldrn.carbon.textinput.inputDecorator
 public fun <T> SimpleDateInput(
     state: SimpleDateInputState<T>,
     label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
+    textFieldState: TextFieldState,
     modifier: Modifier = Modifier,
     placeholderText: String = "",
     helperText: String = "",
     inputState: TextInputState = TextInputState.Enabled,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val theme = Carbon.theme
     val typography = Carbon.typography
     val colors = TextInputColors.colors()
 
-    state.updateFieldCallback = onValueChange
+    val sync = rememberDateTextFieldSync(textFieldState, state::updateFieldValue)
+    state.updateFieldCallback = sync::updateField
 
     val fieldTextColor by colors.fieldTextColor(state = inputState)
     val fieldTextStyle by remember(fieldTextColor) {
@@ -111,48 +116,52 @@ public fun <T> SimpleDateInput(
     }
 
     BasicTextField(
-        value = value,
-        onValueChange = state::updateFieldValue,
-        modifier = modifier
-            .then(
-                when (inputState) {
-                    TextInputState.Disabled -> Modifier.semantics(mergeDescendants = true) {
-                        role = Role.ValuePicker
-                        disabled()
-                    }
-                    TextInputState.ReadOnly -> Modifier.readOnly(
-                        role = Role.ValuePicker,
-                        interactionSource = interactionSource,
-                        mergeDescendants = true
-                    )
-                    else -> Modifier
-                }
-            ),
+        state = textFieldState,
+        modifier = modifier.simpleDateInputSemantics(inputState, interactionSource),
         enabled = inputState != TextInputState.Disabled,
         readOnly = inputState == TextInputState.ReadOnly,
+        inputTransformation = sync.inputTransformation,
         textStyle = fieldTextStyle,
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        singleLine = true,
-        maxLines = 1,
-        minLines = 1,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = TextFieldLineLimits.SingleLine,
         interactionSource = interactionSource,
         cursorBrush = SolidColor(fieldTextColor),
-        decorationBox = inputDecorator(
-            label = label,
-            value = value,
-            placeholderText = placeholderText,
-            helperText = helperText,
-            state = inputState,
-            theme = theme,
-            colors = colors,
-            singleLine = true,
-            interactionSource = interactionSource,
-            counter = null,
-            trailingIcon = null,
-        )
+        decorator = TextFieldDecorator { innerTextField ->
+            inputDecorator(
+                label = label,
+                value = textFieldState.text.toString(),
+                placeholderText = placeholderText,
+                helperText = helperText,
+                state = inputState,
+                theme = theme,
+                colors = colors,
+                singleLine = true,
+                interactionSource = interactionSource,
+                counter = null,
+                trailingIcon = null,
+            )(innerTextField)
+        }
     )
 }
+
+private fun Modifier.simpleDateInputSemantics(
+    inputState: TextInputState,
+    interactionSource: MutableInteractionSource
+): Modifier = then(
+    when (inputState) {
+        TextInputState.Disabled -> Modifier.semantics(mergeDescendants = true) {
+            role = Role.ValuePicker
+            disabled()
+        }
+        TextInputState.ReadOnly -> Modifier.readOnly(
+            role = Role.ValuePicker,
+            interactionSource = interactionSource,
+            mergeDescendants = true
+        )
+        else -> Modifier
+    }
+)
 
 // region Previews
 
@@ -160,14 +169,11 @@ public fun <T> SimpleDateInput(
 @Composable
 private fun SimpleDateInputPreview() {
     CarbonDesignSystem {
-        var value by remember { mutableStateOf("") }
-
         SimpleDateInput(
             state = rememberMemorableSimpleDateInputState(),
             label = "Date input",
-            placeholderText = "mm/yyyy",
-            value = value,
-            onValueChange = { value = it }
+            placeholderText = "dd/mm/yyyy",
+            textFieldState = rememberTextFieldState(),
         )
     }
 }

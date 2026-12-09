@@ -19,15 +19,18 @@ package com.gabrieldrn.carbon.datepicker
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -80,10 +83,10 @@ import kotlinx.datetime.format.char
  * @param datePickerState A [CalendarDatePickerState] that is used to control the state of the
  * date picker.
  * @param label Text that informs the user about the content they need to type in the field.
- * @param value The input [String] text to be shown in the text input.
+ * @param textFieldState The [TextFieldState] holding the text and selection of the field. Create it
+ * with [rememberTextFieldState], initialized with the formatted initial date if any. Text typed by
+ * the user is parsed by [datePickerState], and selecting a date writes the formatted date into it.
  * @param expanded Whether the calendar menu is currently expanded.
- * @param onValueChange Callback triggered when the input service updates the text. An updated text
- * comes as a parameter of the callback.
  * @param onExpandedChange Callback triggered when the expanded state of the calendar menu should be
  * changed.
  * @param onDismissRequest Callback triggered when the calendar menu should be dismissed.
@@ -94,9 +97,9 @@ import kotlinx.datetime.format.char
  * @param inputState The interactive state of the text input.
  * @param keyboardOptions Software keyboard options that contains configuration such as
  * [androidx.compose.ui.text.input.KeyboardType] and [androidx.compose.ui.text.input.ImeAction].
- * @param keyboardActions when the input service emits an IME action, the corresponding callback
- * is called. Note that this IME action may be different from what you specified in
- * [KeyboardOptions.imeAction].
+ * @param onKeyboardAction Called when the user presses the action button of the software keyboard.
+ * When `null`, the default behavior for the configured
+ * [androidx.compose.ui.text.input.ImeAction] is applied.
  * @param dayOfWeekNames Object providing the names of the days of the week to be displayed in the
  * calendar.
  * @param interactionSource The [MutableInteractionSource] representing the stream of
@@ -109,9 +112,8 @@ import kotlinx.datetime.format.char
 public fun <T> CalendarDatePicker(
     datePickerState: CalendarDatePickerState<T>,
     label: String,
-    value: String,
+    textFieldState: TextFieldState,
     expanded: Boolean,
-    onValueChange: (String) -> Unit,
     onExpandedChange: (Boolean) -> Unit,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
@@ -119,7 +121,7 @@ public fun <T> CalendarDatePicker(
     helperText: String = "",
     inputState: TextInputState = TextInputState.Enabled,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     dayOfWeekNames: DayOfWeekNames = DayOfWeekNames.ENGLISH_ABBREVIATED,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
@@ -127,7 +129,8 @@ public fun <T> CalendarDatePicker(
     val typography = Carbon.typography
     val colors = TextInputColors.colors()
 
-    datePickerState.updateFieldCallback = onValueChange
+    val sync = rememberDateTextFieldSync(textFieldState, datePickerState::updateFieldValue)
+    datePickerState.updateFieldCallback = sync::updateField
 
     val fieldTextColor by colors.fieldTextColor(state = inputState)
     val fieldTextStyle by remember(fieldTextColor) {
@@ -135,97 +138,128 @@ public fun <T> CalendarDatePicker(
     }
 
     BasicTextField(
-        value = value,
-        onValueChange = datePickerState::updateFieldValue,
-        modifier = modifier
-            .testTag(CalendarDatePickerTestTags.TEXT_FIELD)
-            .width(calendarMenuWidth)
-            .then(
-                when (inputState) {
-                    TextInputState.Enabled,
-                    TextInputState.Warning,
-                    TextInputState.Error -> Modifier
-                        .onFocusEvent {
-                            onExpandedChange(it.isFocused)
-                        }
-                        .semantics(mergeDescendants = true) {
-                            requestFocus {
-                                onExpandedChange(true)
-                                true
-                            }
-                        }
-                    TextInputState.Disabled -> Modifier.semantics {
-                        role = Role.ValuePicker
-                        disabled()
-                    }
-                    TextInputState.ReadOnly -> Modifier.readOnly(
-                        role = Role.ValuePicker,
-                        interactionSource = interactionSource,
-                        mergeDescendants = true
-                    )
-                }
-            ),
+        state = textFieldState,
+        modifier = modifier.calendarDatePickerField(
+            inputState = inputState,
+            interactionSource = interactionSource,
+            onExpandedChange = onExpandedChange
+        ),
         enabled = inputState != TextInputState.Disabled,
         readOnly = inputState == TextInputState.ReadOnly,
+        inputTransformation = sync.inputTransformation,
         textStyle = fieldTextStyle,
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        singleLine = true,
-        maxLines = 1,
-        minLines = 1,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = TextFieldLineLimits.SingleLine,
         interactionSource = interactionSource,
         cursorBrush = SolidColor(fieldTextColor),
-        decorationBox = inputDecorator(
-            label = label,
-            value = value,
-            placeholderText = placeholderText,
-            helperText = helperText,
-            state = inputState,
-            theme = theme,
-            colors = colors,
-            singleLine = true,
-            interactionSource = interactionSource,
-            counter = null,
-            trailingIcon = {
-                ClickableTrailingIcon(
-                    icon = calendarIcon,
-                    isEnabled = inputState != TextInputState.Disabled &&
-                        inputState != TextInputState.ReadOnly,
-                    onClick = { onExpandedChange(true) }
-                )
-            },
-            popup = {
-                if (expanded) {
-                    Popup(
-                        popupPositionProvider = object : PopupPositionProvider {
-                            override fun calculatePosition(
-                                anchorBounds: IntRect,
-                                windowSize: IntSize,
-                                layoutDirection: LayoutDirection,
-                                popupContentSize: IntSize
-                            ): IntOffset = IntOffset(
-                                x = anchorBounds.left,
-                                y = anchorBounds.top + anchorBounds.height
-                            )
-                        },
-                        onDismissRequest = onDismissRequest,
-                        properties = PopupProperties(focusable = true),
-                    ) {
-                        CalendarMenu(
+        decorator = TextFieldDecorator { innerTextField ->
+            inputDecorator(
+                label = label,
+                value = textFieldState.text.toString(),
+                placeholderText = placeholderText,
+                helperText = helperText,
+                state = inputState,
+                theme = theme,
+                colors = colors,
+                singleLine = true,
+                interactionSource = interactionSource,
+                counter = null,
+                trailingIcon = { CalendarTrailingIcon(inputState, onExpandedChange) },
+                popup = {
+                    if (expanded) {
+                        CalendarPopup(
                             datePickerState = datePickerState,
-                            onDayClicked = {
-                                datePickerState.selectedDate = it
-                                onExpandedChange(false)
-                            },
                             dayOfWeekNames = dayOfWeekNames,
-                            modifier = Modifier
-                                .testTag(CalendarDatePickerTestTags.MENU)
+                            onExpandedChange = onExpandedChange,
+                            onDismissRequest = onDismissRequest
                         )
                     }
                 }
-            }
-        )
+            )(innerTextField)
+        }
     )
+}
+
+private fun Modifier.calendarDatePickerField(
+    inputState: TextInputState,
+    interactionSource: MutableInteractionSource,
+    onExpandedChange: (Boolean) -> Unit,
+): Modifier = this
+    .testTag(CalendarDatePickerTestTags.TEXT_FIELD)
+    .width(calendarMenuWidth)
+    .then(
+        when (inputState) {
+            TextInputState.Enabled,
+            TextInputState.Warning,
+            TextInputState.Error -> Modifier
+                .onFocusChanged {
+                    onExpandedChange(it.isFocused)
+                }
+                .semantics(mergeDescendants = true) {
+                    requestFocus {
+                        onExpandedChange(true)
+                        true
+                    }
+                }
+            TextInputState.Disabled -> Modifier.semantics {
+                role = Role.ValuePicker
+                disabled()
+            }
+            TextInputState.ReadOnly -> Modifier.readOnly(
+                role = Role.ValuePicker,
+                interactionSource = interactionSource,
+                mergeDescendants = true
+            )
+        }
+    )
+
+@Composable
+internal fun CalendarTrailingIcon(
+    inputState: TextInputState,
+    onExpandedChange: (Boolean) -> Unit,
+) {
+    ClickableTrailingIcon(
+        icon = calendarIcon,
+        isEnabled = inputState != TextInputState.Disabled &&
+            inputState != TextInputState.ReadOnly,
+        onClick = { onExpandedChange(true) }
+    )
+}
+
+@Composable
+private fun <T> CalendarPopup(
+    datePickerState: CalendarDatePickerState<T>,
+    dayOfWeekNames: DayOfWeekNames,
+    onExpandedChange: (Boolean) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    Popup(
+        popupPositionProvider = object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize
+            ): IntOffset = IntOffset(
+                x = anchorBounds.left,
+                y = anchorBounds.top + anchorBounds.height
+            )
+        },
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true),
+    ) {
+        CalendarMenu(
+            datePickerState = datePickerState,
+            onDayClicked = {
+                datePickerState.selectedDate = it
+                onExpandedChange(false)
+            },
+            dayOfWeekNames = dayOfWeekNames,
+            modifier = Modifier
+                .testTag(CalendarDatePickerTestTags.MENU)
+        )
+    }
 }
 
 // region Previews
@@ -243,22 +277,15 @@ private fun CalendarDatePickerPreview() {
             dateFormat = dateFormat
         )
 
-        var fieldValue by remember {
-            mutableStateOf(
-                datePickerState.selectedDate
-                    ?.let(dateFormat::format)
-                    ?: ""
-            )
-        }
-
         CalendarDatePicker(
             datePickerState = datePickerState,
             label = "Select a date",
-            value = fieldValue,
+            textFieldState = rememberTextFieldState(dateFormat.format(today)),
             expanded = false,
-            onValueChange = { fieldValue = it },
             onExpandedChange = {},
             onDismissRequest = {}
         )
     }
 }
+
+// endregion

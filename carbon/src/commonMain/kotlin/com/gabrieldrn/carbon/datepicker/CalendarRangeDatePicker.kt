@@ -22,13 +22,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.gabrieldrn.carbon.CarbonDesignSystem
@@ -68,11 +68,13 @@ import kotlinx.datetime.format.char
  * date range picker.
  * @param startLabel Text that informs the user about the start date field.
  * @param endLabel Text that informs the user about the end date field.
- * @param startValue The input [String] text to be shown in the start text input.
- * @param endValue The input [String] text to be shown in the end text input.
+ * @param startTextFieldState The [TextFieldState] holding the text of the start date field. Create
+ * it with [rememberTextFieldState], initialized with the formatted initial start date if any. Text
+ * typed by the user is parsed by [datePickerState], and selecting a start date writes the formatted
+ * date into it.
+ * @param endTextFieldState The [TextFieldState] holding the text of the end date field, behaving
+ * like [startTextFieldState] for the end date.
  * @param expanded Whether the calendar menu is currently expanded.
- * @param onStartValueChange Callback triggered when the input service updates the start text.
- * @param onEndValueChange Callback triggered when the input service updates the end text.
  * @param onExpandedChange Callback triggered when the expanded state of the calendar menu should be
  * changed.
  * @param onDismissRequest Callback triggered when the calendar menu should be dismissed.
@@ -88,8 +90,9 @@ import kotlinx.datetime.format.char
  * @param endInputState The interactive state of the end text input.
  * @param keyboardOptions Software keyboard options that contains configuration such as
  * [androidx.compose.ui.text.input.KeyboardType] and [androidx.compose.ui.text.input.ImeAction].
- * @param keyboardActions When the input service emits an IME action, the corresponding callback
- * is called.
+ * @param onKeyboardAction Called when the user presses the action button of the software keyboard.
+ * When `null`, the default behavior for the configured
+ * [androidx.compose.ui.text.input.ImeAction] is applied.
  * @param dayOfWeekNames Object providing the names of the days of the week to be displayed in the
  * calendar.
  * @param startInteractionSource The [MutableInteractionSource] for the start text field.
@@ -100,11 +103,9 @@ public fun <T> CalendarRangeDatePicker(
     datePickerState: CalendarRangeDatePickerState<T>,
     startLabel: String,
     endLabel: String,
-    startValue: String,
-    endValue: String,
+    startTextFieldState: TextFieldState,
+    endTextFieldState: TextFieldState,
     expanded: Boolean,
-    onStartValueChange: (String) -> Unit,
-    onEndValueChange: (String) -> Unit,
     onExpandedChange: (Boolean) -> Unit,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
@@ -115,7 +116,7 @@ public fun <T> CalendarRangeDatePicker(
     startInputState: TextInputState = TextInputState.Enabled,
     endInputState: TextInputState = TextInputState.Enabled,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     dayOfWeekNames: DayOfWeekNames = DayOfWeekNames.ENGLISH_ABBREVIATED,
     startInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     endInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() }
@@ -129,9 +130,6 @@ public fun <T> CalendarRangeDatePicker(
     // opened by focusing a field.
     val isTouchscreen = LocalCarbonAdaptation.current == Adaptation.Touchscreens
 
-    datePickerState.updateStartFieldCallback = onStartValueChange
-    datePickerState.updateEndFieldCallback = onEndValueChange
-
     // Opening the menu from a field targets its endpoint, so that once a range is selected a new
     // calendar selection only edits the endpoint of the field that was clicked.
     fun expandFrom(endpoint: DateRangeEndpoint): (Boolean) -> Unit = { expand ->
@@ -142,16 +140,17 @@ public fun <T> CalendarRangeDatePicker(
     @Composable
     fun StartField(fieldModifier: Modifier) {
         CalendarRangeDatePickerField(
-            value = startValue,
+            textFieldState = startTextFieldState,
             label = startLabel,
             placeholderText = startPlaceholderText,
             helperText = startHelperText,
-            onFieldValueChange = datePickerState::updateStartFieldValue,
+            onUserInput = datePickerState::updateStartFieldValue,
+            onFieldCallbackChange = { datePickerState.updateStartFieldCallback = it },
             inputState = startInputState,
             colors = colors,
             interactiveIcon = isTouchscreen,
             keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
+            onKeyboardAction = onKeyboardAction,
             interactionSource = startInteractionSource,
             onExpandedChange = expandFrom(DateRangeEndpoint.Start),
             testTag = CalendarDatePickerTestTags.RANGE_TEXT_FIELD_START,
@@ -173,16 +172,17 @@ public fun <T> CalendarRangeDatePicker(
     @Composable
     fun EndField(fieldModifier: Modifier) {
         CalendarRangeDatePickerField(
-            value = endValue,
+            textFieldState = endTextFieldState,
             label = endLabel,
             placeholderText = endPlaceholderText,
             helperText = endHelperText,
-            onFieldValueChange = datePickerState::updateEndFieldValue,
+            onUserInput = datePickerState::updateEndFieldValue,
+            onFieldCallbackChange = { datePickerState.updateEndFieldCallback = it },
             inputState = endInputState,
             colors = colors,
             interactiveIcon = isTouchscreen,
             keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
+            onKeyboardAction = onKeyboardAction,
             interactionSource = endInteractionSource,
             onExpandedChange = expandFrom(DateRangeEndpoint.End),
             testTag = CalendarDatePickerTestTags.RANGE_TEXT_FIELD_END,
@@ -226,22 +226,13 @@ private fun CalendarRangeDatePickerPreview() {
             dateFormat = dateFormat
         )
 
-        var startValue by remember {
-            mutableStateOf(datePickerState.selectedStartDate?.let(dateFormat::format) ?: "")
-        }
-        var endValue by remember {
-            mutableStateOf(datePickerState.selectedEndDate?.let(dateFormat::format) ?: "")
-        }
-
         CalendarRangeDatePicker(
             datePickerState = datePickerState,
             startLabel = "Start date",
             endLabel = "End date",
-            startValue = startValue,
-            endValue = endValue,
+            startTextFieldState = rememberTextFieldState(dateFormat.format(today)),
+            endTextFieldState = rememberTextFieldState(dateFormat.format(LocalDate(2024, 6, 8))),
             expanded = false,
-            onStartValueChange = { startValue = it },
-            onEndValueChange = { endValue = it },
             onExpandedChange = {},
             onDismissRequest = {}
         )

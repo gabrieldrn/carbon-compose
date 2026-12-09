@@ -23,8 +23,11 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +57,6 @@ import androidx.compose.ui.window.PopupProperties
 import com.gabrieldrn.carbon.Carbon
 import com.gabrieldrn.carbon.common.semantics.readOnly
 import com.gabrieldrn.carbon.icons.calendarIcon
-import com.gabrieldrn.carbon.textinput.ClickableTrailingIcon
 import com.gabrieldrn.carbon.textinput.InputStateIcon
 import com.gabrieldrn.carbon.textinput.TextInputColors
 import com.gabrieldrn.carbon.textinput.TextInputState
@@ -70,16 +72,17 @@ import kotlinx.datetime.format.DayOfWeekNames
  */
 @Composable
 internal fun CalendarRangeDatePickerField(
-    value: String,
+    textFieldState: TextFieldState,
     label: String,
     placeholderText: String,
     helperText: String,
-    onFieldValueChange: (String) -> Unit,
+    onUserInput: (String) -> Unit,
+    onFieldCallbackChange: ((String) -> Unit) -> Unit,
     inputState: TextInputState,
     colors: TextInputColors,
     interactiveIcon: Boolean,
     keyboardOptions: KeyboardOptions,
-    keyboardActions: KeyboardActions,
+    onKeyboardAction: KeyboardActionHandler?,
     interactionSource: MutableInteractionSource,
     onExpandedChange: (Boolean) -> Unit,
     testTag: String,
@@ -88,6 +91,9 @@ internal fun CalendarRangeDatePickerField(
 ) {
     val theme = Carbon.theme
     val typography = Carbon.typography
+
+    val sync = rememberDateTextFieldSync(textFieldState, onUserInput)
+    onFieldCallbackChange(sync::updateField)
 
     val fieldTextColor by colors.fieldTextColor(state = inputState)
     val fieldTextStyle by remember(fieldTextColor) {
@@ -98,8 +104,7 @@ internal fun CalendarRangeDatePickerField(
     val expandMenu = remember { { currentOnExpandedChange(true) } }
 
     BasicTextField(
-        value = value,
-        onValueChange = onFieldValueChange,
+        state = textFieldState,
         modifier = modifier
             .testTag(testTag)
             .then(
@@ -133,56 +138,53 @@ internal fun CalendarRangeDatePickerField(
             ),
         enabled = inputState != TextInputState.Disabled,
         readOnly = inputState == TextInputState.ReadOnly,
+        inputTransformation = sync.inputTransformation,
         textStyle = fieldTextStyle,
         keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        singleLine = true,
-        maxLines = 1,
-        minLines = 1,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = TextFieldLineLimits.SingleLine,
         interactionSource = interactionSource,
         cursorBrush = SolidColor(fieldTextColor),
-        decorationBox = inputDecorator(
-            label = label,
-            value = value,
-            placeholderText = placeholderText,
-            helperText = helperText,
-            state = inputState,
-            theme = theme,
-            colors = colors,
-            singleLine = true,
-            interactionSource = interactionSource,
-            counter = null,
-            // On non-touchscreen adaptations the calendar icon is placed in the (non-interactive)
-            // state-icon slot instead of a trailing IconButton. This mirrors the dropdown field's
-            // chevron spacing and frees horizontal room for the editable date value.
-            stateIcon = if (interactiveIcon) {
-                { InputStateIcon(state = inputState) }
-            } else {
-                {
-                    if (inputState == TextInputState.Error ||
-                        inputState == TextInputState.Warning
-                    ) {
-                        InputStateIcon(state = inputState)
-                    } else {
-                        StaticCalendarIcon(isEnabled = inputState != TextInputState.Disabled)
-                    }
-                }
-            },
-            trailingIcon = if (interactiveIcon) {
-                {
-                    ClickableTrailingIcon(
-                        icon = calendarIcon,
-                        isEnabled = inputState != TextInputState.Disabled &&
-                            inputState != TextInputState.ReadOnly,
-                        onClick = { onExpandedChange(true) }
-                    )
-                }
-            } else {
-                null
-            },
-            popup = popup
-        )
+        decorator = TextFieldDecorator { innerTextField ->
+            inputDecorator(
+                label = label,
+                value = textFieldState.text.toString(),
+                placeholderText = placeholderText,
+                helperText = helperText,
+                state = inputState,
+                theme = theme,
+                colors = colors,
+                singleLine = true,
+                interactionSource = interactionSource,
+                counter = null,
+                stateIcon = { RangeFieldStateIcon(inputState, interactiveIcon) },
+                trailingIcon = if (interactiveIcon) {
+                    { CalendarTrailingIcon(inputState, onExpandedChange) }
+                } else {
+                    null
+                },
+                popup = popup
+            )(innerTextField)
+        }
     )
+}
+
+/**
+ * State-icon slot of a range date field. On non-touchscreen adaptations ([interactiveIcon] = false)
+ * the calendar icon is placed in this (non-interactive) slot instead of a trailing IconButton,
+ * unless an error or warning icon must be shown. This mirrors the dropdown field's chevron spacing
+ * and frees horizontal room for the editable date value.
+ */
+@Composable
+private fun RangeFieldStateIcon(inputState: TextInputState, interactiveIcon: Boolean) {
+    if (interactiveIcon ||
+        inputState == TextInputState.Error ||
+        inputState == TextInputState.Warning
+    ) {
+        InputStateIcon(state = inputState)
+    } else {
+        StaticCalendarIcon(isEnabled = inputState != TextInputState.Disabled)
+    }
 }
 
 /**
