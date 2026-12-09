@@ -161,23 +161,6 @@ class TextInputTest {
         assertEquals("Carbon", typedState.text.toString())
     }
 
-    @Suppress("DEPRECATION")
-    @Test
-    fun textInput_deprecatedValueOverload_forwardsTypedText() = runComposeUiTest {
-        var value by mutableStateOf("")
-
-        setContent {
-            CarbonDesignSystem {
-                TextInput(label = "Label", value = value, onValueChange = { value = it })
-            }
-        }
-
-        onNode(hasSetTextAction()).performTextInput("Carbon")
-        waitForIdle()
-
-        assertEquals("Carbon", value)
-    }
-
     private fun forEachParameter(
         testBlock: (TextInputVariant, String, String, String, TextInputState) -> Unit
     ) = com.gabrieldrn.carbon.forEachParameter(
