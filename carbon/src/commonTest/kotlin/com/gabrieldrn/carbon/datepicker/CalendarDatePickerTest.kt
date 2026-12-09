@@ -16,10 +16,11 @@
 
 package com.gabrieldrn.carbon.datepicker
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -52,9 +53,8 @@ class CalendarDatePickerTest {
                         dateFormat = dateFormat
                     ),
                     label = "Select date",
-                    value = "",
+                    textFieldState = rememberTextFieldState(),
                     expanded = false,
-                    onValueChange = {},
                     onExpandedChange = {},
                     onDismissRequest = {},
                     modifier = Modifier.testTag("DatePicker")
@@ -70,7 +70,7 @@ class CalendarDatePickerTest {
     fun calendarDatePicker_whenValidDateEntered_validateParsing() = runComposeUiTest {
         var fieldValidationResult: Boolean? = null
         var datePickerState: CalendarDatePickerState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -84,9 +84,8 @@ class CalendarDatePickerTest {
                 CalendarDatePicker(
                     datePickerState = datePickerState,
                     label = "Select date",
-                    value = fieldValue,
+                    textFieldState = fieldState,
                     expanded = false,
-                    onValueChange = { fieldValue = it },
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -104,14 +103,14 @@ class CalendarDatePickerTest {
             true,
             "Valid date should be parsed successfully")
         assertEquals(LocalDate(2024, 6, 15), datePickerState?.selectedDate)
-        assertEquals(validDateString, fieldValue)
+        assertEquals(validDateString, fieldState.text.toString())
     }
 
     @Test
     fun calendarDatePicker_whenInvalidDateEntered_validateError() = runComposeUiTest {
         var fieldValidationResult: Boolean? = null
         var datePickerState: CalendarDatePickerState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -125,9 +124,8 @@ class CalendarDatePickerTest {
                 CalendarDatePicker(
                     datePickerState = datePickerState,
                     label = "Select date",
-                    value = fieldValue,
+                    textFieldState = fieldState,
                     expanded = false,
-                    onValueChange = { fieldValue = it },
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -153,7 +151,7 @@ class CalendarDatePickerTest {
         )
         assertEquals(
             invalidDateString,
-            fieldValue,
+            fieldState.text.toString(),
             "Field value should still be updated")
     }
 
@@ -161,7 +159,7 @@ class CalendarDatePickerTest {
     fun calendarDatePicker_withInitialDate_validateDisplay() = runComposeUiTest {
         val initialDate = LocalDate(2024, 3, 20)
         var datePickerState: CalendarDatePickerState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -171,13 +169,16 @@ class CalendarDatePickerTest {
                     dateFormat = dateFormat,
                     selectableDates = { true }
                 )
-                fieldValue = datePickerState.selectedDate?.let { dateFormat.format(it) } ?: ""
+                remember {
+                    fieldState.setTextAndPlaceCursorAtEnd(
+                        datePickerState.selectedDate?.let { dateFormat.format(it) } ?: ""
+                    )
+                }
                 CalendarDatePicker(
                     datePickerState = datePickerState,
                     label = "Select date",
-                    value = fieldValue,
+                    textFieldState = fieldState,
                     expanded = false,
-                    onValueChange = { fieldValue = it },
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -187,7 +188,7 @@ class CalendarDatePickerTest {
         waitForIdle()
 
         assertEquals(initialDate, datePickerState?.selectedDate)
-        assertEquals("2024/03/20", fieldValue)
+        assertEquals("2024/03/20", fieldState.text.toString())
     }
 
     @Test
@@ -200,10 +201,9 @@ class CalendarDatePickerTest {
                         dateFormat = dateFormat
                     ),
                     label = "Select date",
-                    value = "",
+                    textFieldState = rememberTextFieldState(),
                     expanded = false,
                     inputState = TextInputState.Disabled,
-                    onValueChange = {},
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -219,7 +219,7 @@ class CalendarDatePickerTest {
     fun calendarDatePicker_whenConfirmDateChangeReturnsFalse_validateDateNotChanged() = runComposeUiTest {
         val initialDate = LocalDate(2024, 1, 1)
         var datePickerState: CalendarDatePickerState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -229,13 +229,16 @@ class CalendarDatePickerTest {
                     dateFormat = dateFormat,
                     selectableDates = { false } // Never confirm date changes
                 )
-                fieldValue = datePickerState.selectedDate?.let { dateFormat.format(it) } ?: ""
+                remember {
+                    fieldState.setTextAndPlaceCursorAtEnd(
+                        datePickerState.selectedDate?.let { dateFormat.format(it) } ?: ""
+                    )
+                }
                 CalendarDatePicker(
                     datePickerState = datePickerState,
                     label = "Select date",
-                    value = fieldValue,
+                    textFieldState = fieldState,
                     expanded = false,
-                    onValueChange = { fieldValue = it },
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -256,7 +259,7 @@ class CalendarDatePickerTest {
     fun calendarDatePicker_clearDate_validateEmptyField() = runComposeUiTest {
         val initialDate = LocalDate(2024, 5, 10)
         var datePickerState: CalendarDatePickerState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -266,13 +269,16 @@ class CalendarDatePickerTest {
                     dateFormat = dateFormat,
                     selectableDates = { true }
                 )
-                fieldValue = datePickerState.selectedDate?.let { dateFormat.format(it) } ?: ""
+                remember {
+                    fieldState.setTextAndPlaceCursorAtEnd(
+                        datePickerState.selectedDate?.let { dateFormat.format(it) } ?: ""
+                    )
+                }
                 CalendarDatePicker(
                     datePickerState = datePickerState,
                     label = "Select date",
-                    value = fieldValue,
+                    textFieldState = fieldState,
                     expanded = false,
-                    onValueChange = { fieldValue = it },
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -286,6 +292,68 @@ class CalendarDatePickerTest {
         waitForIdle()
 
         assertNull(datePickerState?.selectedDate)
-        assertEquals("", fieldValue)
+        assertEquals("", fieldState.text.toString())
+    }
+
+    @Test
+    fun calendarDatePicker_whenUserTypesValidDate_validateParsing() = runComposeUiTest {
+        var fieldValidationResult: Boolean? = null
+        var datePickerState: CalendarDatePickerState<LocalDate>? = null
+        val fieldState = TextFieldState()
+
+        setContent {
+            CarbonDesignSystem {
+                datePickerState = rememberCalendarDatePickerState(
+                    today = today,
+                    dateFormat = dateFormat,
+                    onFieldValidation = remember { { fieldValidationResult = it } }
+                )
+                CalendarDatePicker(
+                    datePickerState = datePickerState,
+                    label = "Select date",
+                    textFieldState = fieldState,
+                    expanded = false,
+                    onExpandedChange = {},
+                    onDismissRequest = {},
+                )
+            }
+        }
+
+        onNodeWithTag(CalendarDatePickerTestTags.TEXT_FIELD).performTextReplacement("2024/06/15")
+
+        waitForIdle()
+
+        assertEquals(true, fieldValidationResult)
+        assertEquals(LocalDate(2024, 6, 15), datePickerState?.selectedDate)
+        assertEquals("2024/06/15", fieldState.text.toString())
+    }
+
+    @Test
+    fun calendarDatePicker_whenDateSetProgrammatically_validateFieldUpdated() = runComposeUiTest {
+        var datePickerState: CalendarDatePickerState<LocalDate>? = null
+        val fieldState = TextFieldState()
+
+        setContent {
+            CarbonDesignSystem {
+                datePickerState = rememberCalendarDatePickerState(
+                    today = today,
+                    dateFormat = dateFormat,
+                )
+                CalendarDatePicker(
+                    datePickerState = datePickerState,
+                    label = "Select date",
+                    textFieldState = fieldState,
+                    expanded = false,
+                    onExpandedChange = {},
+                    onDismissRequest = {},
+                )
+            }
+        }
+
+        runOnIdle { datePickerState?.selectedDate = LocalDate(2025, 2, 3) }
+
+        waitForIdle()
+
+        assertEquals("2025/02/03", fieldState.text.toString())
     }
 }

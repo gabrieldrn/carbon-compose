@@ -16,6 +16,10 @@
 
 package com.gabrieldrn.carbon.datepicker
 
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,11 +65,9 @@ class CalendarRangeDatePickerTest {
                     ),
                     startLabel = "Start",
                     endLabel = "End",
-                    startValue = "",
-                    endValue = "",
+                    startTextFieldState = rememberTextFieldState(),
+                    endTextFieldState = rememberTextFieldState(),
                     expanded = false,
-                    onStartValueChange = {},
-                    onEndValueChange = {},
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -80,8 +82,8 @@ class CalendarRangeDatePickerTest {
     @Test
     fun calendarRangeDatePicker_whenDaysSelected_validateRange() = runComposeUiTest {
         var state: CalendarRangeDatePickerState<LocalDate>? = null
-        var startValue by mutableStateOf("")
-        var endValue by mutableStateOf("")
+        val startFieldState = TextFieldState()
+        val endFieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -94,11 +96,9 @@ class CalendarRangeDatePickerTest {
                     datePickerState = state,
                     startLabel = "Start",
                     endLabel = "End",
-                    startValue = startValue,
-                    endValue = endValue,
+                    startTextFieldState = startFieldState,
+                    endTextFieldState = endFieldState,
                     expanded = false,
-                    onStartValueChange = { startValue = it },
-                    onEndValueChange = { endValue = it },
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -114,14 +114,14 @@ class CalendarRangeDatePickerTest {
 
         assertEquals(LocalDate(2025, 1, 5), state?.selectedStartDate)
         assertEquals(LocalDate(2025, 1, 12), state?.selectedEndDate)
-        assertEquals("2025/01/05", startValue)
-        assertEquals("2025/01/12", endValue)
+        assertEquals("2025/01/05", startFieldState.text.toString())
+        assertEquals("2025/01/12", endFieldState.text.toString())
     }
 
     @Test
     fun calendarRangeDatePicker_whenValidStartEntered_validateParsing() = runComposeUiTest {
         var state: CalendarRangeDatePickerState<LocalDate>? = null
-        var startValue by mutableStateOf("")
+        val startFieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -134,11 +134,9 @@ class CalendarRangeDatePickerTest {
                     datePickerState = state,
                     startLabel = "Start",
                     endLabel = "End",
-                    startValue = startValue,
-                    endValue = "",
+                    startTextFieldState = startFieldState,
+                    endTextFieldState = rememberTextFieldState(),
                     expanded = false,
-                    onStartValueChange = { startValue = it },
-                    onEndValueChange = {},
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -150,7 +148,7 @@ class CalendarRangeDatePickerTest {
         waitForIdle()
 
         assertEquals(LocalDate(2024, 6, 15), state?.selectedStartDate)
-        assertEquals("2024/06/15", startValue)
+        assertEquals("2024/06/15", startFieldState.text.toString())
     }
 
     @Test
@@ -164,13 +162,11 @@ class CalendarRangeDatePickerTest {
                     ),
                     startLabel = "Start",
                     endLabel = "End",
-                    startValue = "",
-                    endValue = "",
+                    startTextFieldState = rememberTextFieldState(),
+                    endTextFieldState = rememberTextFieldState(),
                     expanded = false,
                     startInputState = TextInputState.Disabled,
                     endInputState = TextInputState.Disabled,
-                    onStartValueChange = {},
-                    onEndValueChange = {},
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -197,15 +193,13 @@ class CalendarRangeDatePickerTest {
                         ),
                         startLabel = "Start",
                         endLabel = "End",
-                        startValue = "",
-                        endValue = "",
+                        startTextFieldState = rememberTextFieldState(),
+                        endTextFieldState = rememberTextFieldState(),
                         expanded = false,
                         startHelperText = "Start helper",
                         endHelperText = "End helper",
                         startInputState = TextInputState.Disabled,
                         endInputState = TextInputState.Enabled,
-                        onStartValueChange = {},
-                        onEndValueChange = {},
                         onExpandedChange = {},
                         onDismissRequest = {},
                     )
@@ -223,7 +217,7 @@ class CalendarRangeDatePickerTest {
     @Test
     fun calendarRangeDatePicker_clearStart_validateEmptyField() = runComposeUiTest {
         var state: CalendarRangeDatePickerState<LocalDate>? = null
-        var startValue by mutableStateOf("")
+        val startFieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -233,16 +227,18 @@ class CalendarRangeDatePickerTest {
                     dateFormat = dateFormat,
                     selectableDates = { true }
                 )
-                startValue = state.selectedStartDate?.let { dateFormat.format(it) } ?: ""
+                remember {
+                    startFieldState.setTextAndPlaceCursorAtEnd(
+                        state.selectedStartDate?.let { dateFormat.format(it) } ?: ""
+                    )
+                }
                 CalendarRangeDatePicker(
                     datePickerState = state,
                     startLabel = "Start",
                     endLabel = "End",
-                    startValue = startValue,
-                    endValue = "",
+                    startTextFieldState = startFieldState,
+                    endTextFieldState = rememberTextFieldState(),
                     expanded = false,
-                    onStartValueChange = { startValue = it },
-                    onEndValueChange = {},
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -254,7 +250,7 @@ class CalendarRangeDatePickerTest {
         waitForIdle()
 
         assertNull(state?.selectedStartDate)
-        assertEquals("", startValue)
+        assertEquals("", startFieldState.text.toString())
     }
 
     @Test
@@ -278,13 +274,11 @@ class CalendarRangeDatePickerTest {
                         ),
                         startLabel = "Start",
                         endLabel = "End",
-                        startValue = "",
-                        endValue = "",
+                        startTextFieldState = rememberTextFieldState(),
+                        endTextFieldState = rememberTextFieldState(),
                         // Kept collapsed so that no popup steals the focus from the tapped field,
                         // simulating a menu that has been dismissed while the field stays focused.
                         expanded = false,
-                        onStartValueChange = {},
-                        onEndValueChange = {},
                         onExpandedChange = { expandRequests += it },
                         onDismissRequest = {},
                     )
@@ -324,12 +318,10 @@ class CalendarRangeDatePickerTest {
                     datePickerState = state,
                     startLabel = "Start",
                     endLabel = "End",
-                    startValue = "2025/01/05",
-                    endValue = "2025/01/12",
+                    startTextFieldState = rememberTextFieldState("2025/01/05"),
+                    endTextFieldState = rememberTextFieldState("2025/01/12"),
                     // Kept collapsed so that no popup steals the focus from the clicked field.
                     expanded = false,
-                    onStartValueChange = {},
-                    onEndValueChange = {},
                     onExpandedChange = {},
                     onDismissRequest = {},
                 )
@@ -358,8 +350,8 @@ class CalendarRangeDatePickerTest {
     private fun validateFieldEditsOnlyItsEndpoint(adaptation: Adaptation) = runComposeUiTest {
         var state: CalendarRangeDatePickerState<LocalDate>? = null
         var expanded by mutableStateOf(false)
-        var startValue by mutableStateOf("2025/01/05")
-        var endValue by mutableStateOf("2025/01/12")
+        val startFieldState = TextFieldState("2025/01/05")
+        val endFieldState = TextFieldState("2025/01/12")
 
         setContent {
             CarbonDesignSystem(adaptation = adaptation) {
@@ -373,11 +365,9 @@ class CalendarRangeDatePickerTest {
                     datePickerState = state,
                     startLabel = "Start",
                     endLabel = "End",
-                    startValue = startValue,
-                    endValue = endValue,
+                    startTextFieldState = startFieldState,
+                    endTextFieldState = endFieldState,
                     expanded = expanded,
-                    onStartValueChange = { startValue = it },
-                    onEndValueChange = { endValue = it },
                     onExpandedChange = { expanded = it },
                     onDismissRequest = { expanded = false },
                 )
@@ -399,14 +389,14 @@ class CalendarRangeDatePickerTest {
 
         assertEquals(LocalDate(2025, 1, 5), state?.selectedStartDate)
         assertEquals(LocalDate(2025, 1, 20), state?.selectedEndDate)
-        assertEquals("2025/01/20", endValue)
+        assertEquals("2025/01/20", endFieldState.text.toString())
         assertEquals(false, expanded, "Menu should close once the end is edited")
 
         pickFromField(CalendarDatePickerTestTags.RANGE_TEXT_FIELD_START, LocalDate(2025, 1, 8))
 
         assertEquals(LocalDate(2025, 1, 8), state?.selectedStartDate)
         assertEquals(LocalDate(2025, 1, 20), state?.selectedEndDate)
-        assertEquals("2025/01/08", startValue)
+        assertEquals("2025/01/08", startFieldState.text.toString())
         assertEquals(false, expanded, "Menu should close once the start is edited")
     }
 
@@ -427,11 +417,9 @@ class CalendarRangeDatePickerTest {
                         datePickerState = state,
                         startLabel = "Start",
                         endLabel = "End",
-                        startValue = "",
-                        endValue = "",
+                        startTextFieldState = rememberTextFieldState(),
+                        endTextFieldState = rememberTextFieldState(),
                         expanded = true,
-                        onStartValueChange = {},
-                        onEndValueChange = {},
                         onExpandedChange = {},
                         onDismissRequest = {},
                     )
@@ -453,4 +441,43 @@ class CalendarRangeDatePickerTest {
             assertEquals(DayRangeRole.End, state?.rangeRoleOf(previewedDate))
             assertEquals(DayRangeRole.InRange, state?.rangeRoleOf(LocalDate(2025, 1, 2)))
         }
+
+    @Test
+    fun calendarRangeDatePicker_whenUserTypesDates_validateParsing() = runComposeUiTest {
+        var state: CalendarRangeDatePickerState<LocalDate>? = null
+        val startFieldState = TextFieldState()
+        val endFieldState = TextFieldState()
+
+        setContent {
+            CarbonDesignSystem {
+                state = rememberCalendarRangeDatePickerState(
+                    today = today,
+                    dateFormat = dateFormat,
+                    selectableDates = { true }
+                )
+                CalendarRangeDatePicker(
+                    datePickerState = state,
+                    startLabel = "Start",
+                    endLabel = "End",
+                    startTextFieldState = startFieldState,
+                    endTextFieldState = endFieldState,
+                    expanded = false,
+                    onExpandedChange = {},
+                    onDismissRequest = {},
+                )
+            }
+        }
+
+        onNodeWithTag(CalendarDatePickerTestTags.RANGE_TEXT_FIELD_START)
+            .performTextReplacement("2024/06/15")
+        onNodeWithTag(CalendarDatePickerTestTags.RANGE_TEXT_FIELD_END)
+            .performTextReplacement("2024/06/20")
+
+        waitForIdle()
+
+        assertEquals(LocalDate(2024, 6, 15), state?.selectedStartDate)
+        assertEquals(LocalDate(2024, 6, 20), state?.selectedEndDate)
+        assertEquals("2024/06/15", startFieldState.text.toString())
+        assertEquals("2024/06/20", endFieldState.text.toString())
+    }
 }

@@ -16,6 +16,11 @@
 
 package com.gabrieldrn.carbon.datepicker
 
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +55,7 @@ class SimpleDateInputTest {
         monthNumber(); char('/'); year()
     }
 
-    private var _value by mutableStateOf("")
+    private val _textFieldState = TextFieldState()
     private var _placeholderText by mutableStateOf("")
     private var _helperText by mutableStateOf("")
     private var _inputState by mutableStateOf(TextInputState.Enabled)
@@ -64,8 +69,7 @@ class SimpleDateInputTest {
                 SimpleDateInput(
                     state = rememberMemorableSimpleDateInputState(dateFormat = memorableDateFormat),
                     label = "Date",
-                    value = _value,
-                    onValueChange = {},
+                    textFieldState = _textFieldState,
                     placeholderText = _placeholderText,
                     helperText = _helperText,
                     inputState = _inputState,
@@ -80,7 +84,7 @@ class SimpleDateInputTest {
             dValues = TextInputState.entries.toTypedArray()
         ) { value, placeholderText, helperText, inputState ->
 
-            _value = value
+            _textFieldState.setTextAndPlaceCursorAtEnd(value)
             _placeholderText = placeholderText
             _helperText = helperText
             _inputState = inputState
@@ -102,8 +106,7 @@ class SimpleDateInputTest {
                 SimpleDateInput(
                     state = rememberMemorableSimpleDateInputState(dateFormat = memorableDateFormat),
                     label = "Date",
-                    value = _value,
-                    onValueChange = {},
+                    textFieldState = _textFieldState,
                     inputState = _inputState,
                 )
             }
@@ -135,7 +138,7 @@ class SimpleDateInputTest {
     fun simpleDateInput_memorable_whenValidDateEntered_validateParsing() = runComposeUiTest {
         var validationResult: Boolean? = null
         var state: SimpleDateInputState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -146,8 +149,7 @@ class SimpleDateInputTest {
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -162,14 +164,14 @@ class SimpleDateInputTest {
 
         assertEquals(true, validationResult, "Valid date should be parsed successfully")
         assertEquals(LocalDate(2024, 6, 15), state?.selectedDate)
-        assertEquals(validDateString, fieldValue)
+        assertEquals(validDateString, fieldState.text.toString())
     }
 
     @Test
     fun simpleDateInput_memorable_whenInvalidDateEntered_validateError() = runComposeUiTest {
         var validationResult: Boolean? = null
         var state: SimpleDateInputState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -180,8 +182,7 @@ class SimpleDateInputTest {
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -196,14 +197,14 @@ class SimpleDateInputTest {
 
         assertEquals(false, validationResult, "Invalid date should fail validation")
         assertNull(state?.selectedDate, "Selected date should remain null for invalid input")
-        assertEquals(invalidDateString, fieldValue, "Field value should still be updated")
+        assertEquals(invalidDateString, fieldState.text.toString(), "Field value should still be updated")
     }
 
     @Test
     fun simpleDateInput_memorable_whenBlankEntered_validateNullValidation() = runComposeUiTest {
         var validationResult: Boolean? = true
         var state: SimpleDateInputState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -215,8 +216,7 @@ class SimpleDateInputTest {
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -235,7 +235,7 @@ class SimpleDateInputTest {
     fun simpleDateInput_memorable_withInitialDate_validateDisplay() = runComposeUiTest {
         val initialDate = LocalDate(2024, 3, 20)
         var state: SimpleDateInputState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -243,12 +243,15 @@ class SimpleDateInputTest {
                     initialSelectedDate = initialDate,
                     dateFormat = memorableDateFormat,
                 )
-                fieldValue = state.selectedDate?.let { memorableDateFormat.format(it) } ?: ""
+                remember {
+                    fieldState.setTextAndPlaceCursorAtEnd(
+                        state.selectedDate?.let { memorableDateFormat.format(it) } ?: ""
+                    )
+                }
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -256,14 +259,14 @@ class SimpleDateInputTest {
         waitForIdle()
 
         assertEquals(initialDate, state?.selectedDate)
-        assertEquals("03/20/2024", fieldValue)
+        assertEquals("03/20/2024", fieldState.text.toString())
     }
 
     @Test
     fun simpleDateInput_memorable_clearDate_validateEmptyField() = runComposeUiTest {
         val initialDate = LocalDate(2024, 5, 10)
         var state: SimpleDateInputState<LocalDate>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -271,12 +274,15 @@ class SimpleDateInputTest {
                     initialSelectedDate = initialDate,
                     dateFormat = memorableDateFormat,
                 )
-                fieldValue = state.selectedDate?.let { memorableDateFormat.format(it) } ?: ""
+                remember {
+                    fieldState.setTextAndPlaceCursorAtEnd(
+                        state.selectedDate?.let { memorableDateFormat.format(it) } ?: ""
+                    )
+                }
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -288,7 +294,7 @@ class SimpleDateInputTest {
         waitForIdle()
 
         assertNull(state?.selectedDate)
-        assertEquals("", fieldValue)
+        assertEquals("", fieldState.text.toString())
     }
 
     @Test
@@ -296,7 +302,7 @@ class SimpleDateInputTest {
         runComposeUiTest {
             var validationResult: Boolean? = null
             var state: SimpleDateInputState<LocalDate>? = null
-            var fieldValue by mutableStateOf("")
+            val fieldState = TextFieldState()
 
             setContent {
                 CarbonDesignSystem {
@@ -307,8 +313,7 @@ class SimpleDateInputTest {
                     SimpleDateInput(
                         state = state,
                         label = "Date",
-                        value = fieldValue,
-                        onValueChange = { fieldValue = it },
+                        textFieldState = fieldState,
                     )
                 }
             }
@@ -323,7 +328,7 @@ class SimpleDateInputTest {
 
             assertEquals(true, validationResult)
             assertEquals(newDate, state?.selectedDate)
-            assertEquals("12/01/2025", fieldValue)
+            assertEquals("12/01/2025", fieldState.text.toString())
         }
 
     // endregion
@@ -334,7 +339,7 @@ class SimpleDateInputTest {
     fun simpleDateInput_approximate_whenValidDateEntered_validateParsing() = runComposeUiTest {
         var validationResult: Boolean? = null
         var state: SimpleDateInputState<YearMonth>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -345,8 +350,7 @@ class SimpleDateInputTest {
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -361,14 +365,14 @@ class SimpleDateInputTest {
 
         assertEquals(true, validationResult, "Valid year-month should be parsed successfully")
         assertEquals(YearMonth(2024, Month.JUNE), state?.selectedDate)
-        assertEquals(validDateString, fieldValue)
+        assertEquals(validDateString, fieldState.text.toString())
     }
 
     @Test
     fun simpleDateInput_approximate_whenInvalidDateEntered_validateError() = runComposeUiTest {
         var validationResult: Boolean? = null
         var state: SimpleDateInputState<YearMonth>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -379,8 +383,7 @@ class SimpleDateInputTest {
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -395,14 +398,14 @@ class SimpleDateInputTest {
 
         assertEquals(false, validationResult, "Invalid year-month should fail validation")
         assertNull(state?.selectedDate, "Selected date should remain null for invalid input")
-        assertEquals(invalidDateString, fieldValue, "Field value should still be updated")
+        assertEquals(invalidDateString, fieldState.text.toString(), "Field value should still be updated")
     }
 
     @Test
     fun simpleDateInput_approximate_whenBlankEntered_validateNullValidation() = runComposeUiTest {
         var validationResult: Boolean? = true
         var state: SimpleDateInputState<YearMonth>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -414,8 +417,7 @@ class SimpleDateInputTest {
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -434,7 +436,7 @@ class SimpleDateInputTest {
     fun simpleDateInput_approximate_withInitialDate_validateDisplay() = runComposeUiTest {
         val initialDate = YearMonth(2024, Month.MARCH)
         var state: SimpleDateInputState<YearMonth>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -442,12 +444,15 @@ class SimpleDateInputTest {
                     initialSelectedDate = initialDate,
                     dateFormat = approximateDateFormat,
                 )
-                fieldValue = state.selectedDate?.let { approximateDateFormat.format(it) } ?: ""
+                remember {
+                    fieldState.setTextAndPlaceCursorAtEnd(
+                        state.selectedDate?.let { approximateDateFormat.format(it) } ?: ""
+                    )
+                }
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -455,14 +460,14 @@ class SimpleDateInputTest {
         waitForIdle()
 
         assertEquals(initialDate, state?.selectedDate)
-        assertEquals("03/2024", fieldValue)
+        assertEquals("03/2024", fieldState.text.toString())
     }
 
     @Test
     fun simpleDateInput_approximate_clearDate_validateEmptyField() = runComposeUiTest {
         val initialDate = YearMonth(2024, Month.MAY)
         var state: SimpleDateInputState<YearMonth>? = null
-        var fieldValue by mutableStateOf("")
+        val fieldState = TextFieldState()
 
         setContent {
             CarbonDesignSystem {
@@ -470,12 +475,15 @@ class SimpleDateInputTest {
                     initialSelectedDate = initialDate,
                     dateFormat = approximateDateFormat,
                 )
-                fieldValue = state.selectedDate?.let { approximateDateFormat.format(it) } ?: ""
+                remember {
+                    fieldState.setTextAndPlaceCursorAtEnd(
+                        state.selectedDate?.let { approximateDateFormat.format(it) } ?: ""
+                    )
+                }
                 SimpleDateInput(
                     state = state,
                     label = "Date",
-                    value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    textFieldState = fieldState,
                 )
             }
         }
@@ -487,7 +495,7 @@ class SimpleDateInputTest {
         waitForIdle()
 
         assertNull(state?.selectedDate)
-        assertEquals("", fieldValue)
+        assertEquals("", fieldState.text.toString())
     }
 
     @Test
@@ -495,7 +503,7 @@ class SimpleDateInputTest {
         runComposeUiTest {
             var validationResult: Boolean? = null
             var state: SimpleDateInputState<YearMonth>? = null
-            var fieldValue by mutableStateOf("")
+            val fieldState = TextFieldState()
 
             setContent {
                 CarbonDesignSystem {
@@ -506,8 +514,7 @@ class SimpleDateInputTest {
                     SimpleDateInput(
                         state = state,
                         label = "Date",
-                        value = fieldValue,
-                        onValueChange = { fieldValue = it },
+                        textFieldState = fieldState,
                     )
                 }
             }
@@ -522,8 +529,70 @@ class SimpleDateInputTest {
 
             assertEquals(true, validationResult)
             assertEquals(newDate, state?.selectedDate)
-            assertEquals("12/2025", fieldValue)
+            assertEquals("12/2025", fieldState.text.toString())
         }
+
+    // endregion
+
+    // region User input
+
+    @Test
+    fun simpleDateInput_whenUserTypesValidDate_validateParsing() = runComposeUiTest {
+        var validationResult: Boolean? = null
+        var state: SimpleDateInputState<LocalDate>? = null
+        val fieldState = TextFieldState()
+
+        setContent {
+            CarbonDesignSystem {
+                state = rememberMemorableSimpleDateInputState(
+                    dateFormat = memorableDateFormat,
+                    onFieldValidation = remember { { validationResult = it } }
+                )
+                SimpleDateInput(
+                    state = state,
+                    label = "Date",
+                    textFieldState = fieldState,
+                )
+            }
+        }
+
+        onNode(hasSetTextAction()).performTextReplacement("06/15/2024")
+
+        waitForIdle()
+
+        assertEquals(true, validationResult)
+        assertEquals(LocalDate(2024, 6, 15), state?.selectedDate)
+        assertEquals("06/15/2024", fieldState.text.toString())
+    }
+
+    @Test
+    fun simpleDateInput_whenUserTypesInvalidDate_validateTextKept() = runComposeUiTest {
+        var validationResult: Boolean? = null
+        var state: SimpleDateInputState<LocalDate>? = null
+        val fieldState = TextFieldState()
+
+        setContent {
+            CarbonDesignSystem {
+                state = rememberMemorableSimpleDateInputState(
+                    dateFormat = memorableDateFormat,
+                    onFieldValidation = remember { { validationResult = it } }
+                )
+                SimpleDateInput(
+                    state = state,
+                    label = "Date",
+                    textFieldState = fieldState,
+                )
+            }
+        }
+
+        onNode(hasSetTextAction()).performTextInput("06/1")
+
+        waitForIdle()
+
+        assertEquals(false, validationResult)
+        assertNull(state?.selectedDate)
+        assertEquals("06/1", fieldState.text.toString())
+    }
 
     // endregion
 }

@@ -16,6 +16,8 @@
 
 package com.gabrieldrn.carbon.datepicker
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -69,7 +71,7 @@ class CalendarDatePickerMenuTest {
     private var onFieldValidation by mutableStateOf<(Boolean?) -> Unit>({})
     private var onDismissRequest by mutableStateOf({ expanded = false })
     private var expanded by mutableStateOf(false)
-    private var fieldValue by mutableStateOf("")
+    private val fieldState = TextFieldState()
     private var inputState by mutableStateOf(TextInputState.Enabled)
 
     @BeforeTest
@@ -84,7 +86,7 @@ class CalendarDatePickerMenuTest {
         onFieldValidation = {}
         onDismissRequest = { expanded = false }
         expanded = false
-        fieldValue = ""
+        fieldState.clearText()
     }
 
     private fun ComposeUiTest.setupUi() {
@@ -100,10 +102,9 @@ class CalendarDatePickerMenuTest {
                 CalendarDatePicker(
                     datePickerState = datePickerState,
                     label = "Select date",
-                    value = fieldValue,
+                    textFieldState = fieldState,
                     expanded = expanded,
                     inputState = inputState,
-                    onValueChange = { fieldValue = it },
                     onExpandedChange = { expanded = it },
                     onDismissRequest = onDismissRequest,
                 )
@@ -295,7 +296,7 @@ class CalendarDatePickerMenuTest {
 
         // Verify the date was updated
         assertEquals(LocalDate(2024, 6, 20), datePickerState.selectedDate)
-        assertEquals("2024/06/20", fieldValue)
+        assertEquals("2024/06/20", fieldState.text.toString())
 
         // Close and reopen calendar to verify it now shows June
         expanded = false

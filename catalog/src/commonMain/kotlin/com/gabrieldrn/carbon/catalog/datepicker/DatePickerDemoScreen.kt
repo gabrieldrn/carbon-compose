@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -187,8 +189,9 @@ private fun SimpleDateInputDemo(
             )
     }
 
-    var fieldValue by remember(state) {
-        mutableStateOf(
+    // Keyed on the state so that switching the date type resets the field to the new format.
+    val textFieldState = remember(state) {
+        TextFieldState(
             state
                 .selectedDate
                 ?.let {
@@ -213,9 +216,8 @@ private fun SimpleDateInputDemo(
             SimpleDateInputType.Memorable -> "year/month/day"
             SimpleDateInputType.Approximate -> "month/year"
         },
-        value = fieldValue,
+        textFieldState = textFieldState,
         inputState = effectiveInputState,
-        onValueChange = { fieldValue = it },
         modifier = Modifier
             .width(288.dp)
             .padding(vertical = SpacingScale.spacing07)
@@ -250,24 +252,18 @@ private fun CalendarDatePickerDemo(
         onFieldValidation = onFieldValidation
     )
 
-    var fieldValue by remember {
-        mutableStateOf(
-            state
-                .selectedDate
-                ?.let(localDateFormat::format)
-                ?: ""
-        )
-    }
+    val textFieldState = rememberTextFieldState(
+        state.selectedDate?.let(localDateFormat::format) ?: ""
+    )
 
     CalendarDatePicker(
         datePickerState = state,
         label = "Label",
-        value = fieldValue,
+        textFieldState = textFieldState,
         expanded = isExpanded,
         placeholderText = "yyyy/mm/dd",
         helperText = "year/month/day",
         inputState = effectiveInputState,
-        onValueChange = { fieldValue = it },
         onExpandedChange = { isExpanded = it },
         onDismissRequest = { isExpanded = false },
         modifier = Modifier.padding(vertical = SpacingScale.spacing07)
@@ -322,19 +318,19 @@ private fun CalendarRangeDatePickerDemo(
         }
     )
 
-    var startValue by remember {
-        mutableStateOf(state.selectedStartDate?.let(localDateFormat::format) ?: "")
-    }
-    var endValue by remember {
-        mutableStateOf(state.selectedEndDate?.let(localDateFormat::format) ?: "")
-    }
+    val startTextFieldState = rememberTextFieldState(
+        state.selectedStartDate?.let(localDateFormat::format) ?: ""
+    )
+    val endTextFieldState = rememberTextFieldState(
+        state.selectedEndDate?.let(localDateFormat::format) ?: ""
+    )
 
     CalendarRangeDatePicker(
         datePickerState = state,
         startLabel = "Start date",
         endLabel = "End date",
-        startValue = startValue,
-        endValue = endValue,
+        startTextFieldState = startTextFieldState,
+        endTextFieldState = endTextFieldState,
         expanded = isExpanded,
         startPlaceholderText = "yyyy/mm/dd",
         endPlaceholderText = "yyyy/mm/dd",
@@ -342,8 +338,6 @@ private fun CalendarRangeDatePickerDemo(
         endHelperText = "year/month/day",
         startInputState = fieldState(isStartValid),
         endInputState = fieldState(isEndValid),
-        onStartValueChange = { startValue = it },
-        onEndValueChange = { endValue = it },
         onExpandedChange = { isExpanded = it },
         onDismissRequest = { isExpanded = false },
         modifier = Modifier.padding(vertical = SpacingScale.spacing07)

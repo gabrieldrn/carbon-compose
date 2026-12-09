@@ -194,7 +194,7 @@ public final class com/gabrieldrn/carbon/contentswitcher/ContentSwitcherSize : j
 }
 
 public final class com/gabrieldrn/carbon/datepicker/CalendarDatePickerKt {
-	public static final fun CalendarDatePicker (Lcom/gabrieldrn/carbon/datepicker/CalendarDatePickerState;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lcom/gabrieldrn/carbon/textinput/TextInputState;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lkotlinx/datetime/format/DayOfWeekNames;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;III)V
+	public static final fun CalendarDatePicker (Lcom/gabrieldrn/carbon/datepicker/CalendarDatePickerState;Ljava/lang/String;Landroidx/compose/foundation/text/input/TextFieldState;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lcom/gabrieldrn/carbon/textinput/TextInputState;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Lkotlinx/datetime/format/DayOfWeekNames;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;III)V
 }
 
 public abstract interface class com/gabrieldrn/carbon/datepicker/CalendarDatePickerState {
@@ -239,7 +239,7 @@ public final class com/gabrieldrn/carbon/datepicker/CalendarMenuData$MonthDay {
 }
 
 public final class com/gabrieldrn/carbon/datepicker/CalendarRangeDatePickerKt {
-	public static final fun CalendarRangeDatePicker (Lcom/gabrieldrn/carbon/datepicker/CalendarRangeDatePickerState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/gabrieldrn/carbon/textinput/TextInputState;Lcom/gabrieldrn/carbon/textinput/TextInputState;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Lkotlinx/datetime/format/DayOfWeekNames;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun CalendarRangeDatePicker (Lcom/gabrieldrn/carbon/datepicker/CalendarRangeDatePickerState;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/foundation/text/input/TextFieldState;Landroidx/compose/foundation/text/input/TextFieldState;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/gabrieldrn/carbon/textinput/TextInputState;Lcom/gabrieldrn/carbon/textinput/TextInputState;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Lkotlinx/datetime/format/DayOfWeekNames;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;III)V
 }
 
 public abstract interface class com/gabrieldrn/carbon/datepicker/CalendarRangeDatePickerState {
@@ -289,8 +289,8 @@ public final class com/gabrieldrn/carbon/datepicker/ComposableSingletons$Calenda
 public final class com/gabrieldrn/carbon/datepicker/ComposableSingletons$CalendarRangeDatePickerKt {
 	public static final field INSTANCE Lcom/gabrieldrn/carbon/datepicker/ComposableSingletons$CalendarRangeDatePickerKt;
 	public fun <init> ()V
-	public final fun getLambda$-1137753882$Carbon_carbon ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1150468977$Carbon_carbon ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1310022378$Carbon_carbon ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class com/gabrieldrn/carbon/datepicker/ComposableSingletons$SimpleDateInputKt {
@@ -322,7 +322,7 @@ public abstract interface class com/gabrieldrn/carbon/datepicker/SelectableDates
 }
 
 public final class com/gabrieldrn/carbon/datepicker/SimpleDateInputKt {
-	public static final fun SimpleDateInput (Lcom/gabrieldrn/carbon/datepicker/SimpleDateInputState;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lcom/gabrieldrn/carbon/textinput/TextInputState;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;III)V
+	public static final fun SimpleDateInput (Lcom/gabrieldrn/carbon/datepicker/SimpleDateInputState;Ljava/lang/String;Landroidx/compose/foundation/text/input/TextFieldState;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lcom/gabrieldrn/carbon/textinput/TextInputState;Landroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/input/KeyboardActionHandler;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class com/gabrieldrn/carbon/datepicker/SimpleDateInputState {
