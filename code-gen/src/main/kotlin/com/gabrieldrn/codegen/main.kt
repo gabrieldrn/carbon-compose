@@ -24,7 +24,9 @@ import com.gabrieldrn.codegen.color.g90ThemeDoc
 import com.gabrieldrn.codegen.color.model.colortokens.AiColors
 import com.gabrieldrn.codegen.color.model.colortokens.ButtonColors
 import com.gabrieldrn.codegen.color.model.colortokens.ChatColors
+import com.gabrieldrn.codegen.color.model.colortokens.ContentSwitcherColors
 import com.gabrieldrn.codegen.color.model.colortokens.NotificationColors
+import com.gabrieldrn.codegen.color.model.colortokens.StatusColors
 import com.gabrieldrn.codegen.color.model.colortokens.SyntaxColors
 import com.gabrieldrn.codegen.color.model.colortokens.TagColors
 import com.gabrieldrn.codegen.color.model.colortokens.Theme
@@ -68,9 +70,13 @@ private val components = listOf(
     ComponentSpec(AiColors::class, "AiColors", "ai") { it.aiColors },
     ComponentSpec(ButtonColors::class, "ButtonColors", "button") { it.buttonColors },
     ComponentSpec(ChatColors::class, "ChatColors", "chat") { it.chatColors },
+    ComponentSpec(ContentSwitcherColors::class, "ContentSwitcherColors", "contentswitcher") {
+        it.contentSwitcherColors
+    },
     ComponentSpec(NotificationColors::class, "NotificationColors", "notification") {
         it.notificationColors
     },
+    ComponentSpec(StatusColors::class, "StatusColors", "status") { it.statusColors },
     ComponentSpec(TagColors::class, "TagColors", "tag") { it.tagColors },
     ComponentSpec(SyntaxColors::class, "SyntaxColors", "syntax") { it.syntaxColors },
 )
