@@ -64,47 +64,49 @@ jobs:
         if: success() || failure()
         run: ./gradlew apiCheck
 
+      # Upload categories keep the names of the former per-module jobs, so code scanning
+      # matches the existing configurations on main and keeps their alert history.
       - name: Upload Detekt SARIF - :carbon
         uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: carbon/build/reports/detekt/detekt.sarif
-          category: detekt-carbon
+          category: .github/workflows/ci-lib-workflow.yml:lib-static-analysis
 
       - name: Upload Detekt SARIF - :carbon-common
         uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: carbon-common/build/reports/detekt/detekt.sarif
-          category: detekt-carbon-common
+          category: .github/workflows/ci-lib-workflow.yml:lib-common-static-analysis
 
       - name: Upload Detekt SARIF - :carbon-test
         uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: carbon-test/build/reports/detekt/detekt.sarif
-          category: detekt-carbon-test
+          category: .github/workflows/ci-lib-workflow.yml:lib-test-static-analysis
 
       - name: Upload Detekt SARIF - :catalog
         uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: catalog/build/reports/detekt/detekt.sarif
-          category: detekt-catalog
+          category: .github/workflows/ci-lib-workflow.yml:catalog-static-analysis
 
       - name: Upload Detekt SARIF - :catalog-android
         uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: catalog-android/build/reports/detekt/detekt.sarif
-          category: detekt-catalog-android
+          category: .github/workflows/ci-lib-workflow.yml:catalog-android-static-analysis
 
       - name: Upload Detekt SARIF - :code-gen
         uses: github/codeql-action/upload-sarif@v4
         if: success() || failure()
         with:
           sarif_file: code-gen/build/reports/detekt/detekt.sarif
-          category: detekt-code-gen
+          category: .github/workflows/ci-lib-workflow.yml:code-gen-static-analysis
 
   lib-tests-android:
     name: Unit + UI tests - library - Android
