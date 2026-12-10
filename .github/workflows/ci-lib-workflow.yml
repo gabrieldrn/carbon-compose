@@ -32,14 +32,6 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
-        with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-
       - name: Grant execute permission for gradlew script
         run: chmod +x gradlew
 
@@ -59,13 +51,10 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
         with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          cache-read-only: true
 
       - name: Run Detekt
         run: ./gradlew detekt
@@ -93,13 +82,10 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
         with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          cache-read-only: true
 
       - name: Run Detekt
         run: ./gradlew :carbon-common:detekt
@@ -125,13 +111,10 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
         with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          cache-read-only: true
 
       - name: Run Detekt
         run: ./gradlew :carbon-test:detekt
@@ -157,13 +140,10 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
         with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          cache-read-only: true
 
       - name: Run Detekt
         run: ./gradlew :catalog:detekt
@@ -189,13 +169,10 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
         with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          cache-read-only: true
 
       - name: Run API verification
         run: ./gradlew apiCheck
@@ -222,13 +199,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
         with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          cache-read-only: true
 
       - name: Run tests
         uses: reactivecircus/android-emulator-runner@v2
@@ -269,14 +243,6 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
-        with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
 
@@ -311,13 +277,10 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
         with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          cache-read-only: true
 
       - name: Run tests
         run: ./gradlew desktopTest
@@ -342,13 +305,10 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
         with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          cache-read-only: true
 
       - name: Run tests
         run: ./gradlew wasmJsTest
@@ -375,14 +335,6 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
-
-      - name: Set up Gradle cache
-        uses: actions/cache@v6
-        with:
-          key: ${{ runner.os }}-gradle-${{ github.run_id }}
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
 
       - name: Build catalog app
         run: ./gradlew :catalog:build -x check
