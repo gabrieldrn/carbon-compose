@@ -17,6 +17,7 @@ jobs:
   lib-build:
     name: Build Carbon library module
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -41,6 +42,7 @@ jobs:
   lib-static-analysis:
     name: Static code analysis - :carbon
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
@@ -72,6 +74,7 @@ jobs:
   lib-common-static-analysis:
     name: Static code analysis - :carbon-common
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
@@ -101,6 +104,7 @@ jobs:
   lib-test-static-analysis:
     name: Static code analysis - :carbon-test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
@@ -130,6 +134,7 @@ jobs:
   catalog-static-analysis:
     name: Static code analysis - :catalog
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
@@ -159,6 +164,7 @@ jobs:
   lib-api-verification:
     name: API signature verification - library
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
@@ -180,6 +186,7 @@ jobs:
   lib-tests-android:
     name: Unit + UI tests - library - Android
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       matrix:
         api-level: [ 24, 34 ]
@@ -225,6 +232,7 @@ jobs:
     # (e.g. UIViewLayoutRegion, API_AVAILABLE(ios(26.0))), so linking the
     # iOS test binary requires the iOS 26 SDK, shipped with Xcode 26.
     runs-on: macos-26
+    timeout-minutes: 30
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
@@ -267,6 +275,7 @@ jobs:
   lib-tests-desktop:
     name: Unit + UI tests - library - Desktop
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
@@ -295,6 +304,7 @@ jobs:
   lib-tests-wasmjs:
     name: Unit + UI tests - library - WasmJs
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
@@ -323,6 +333,7 @@ jobs:
   catalog-app-build:
     name: Build Catalog app
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     needs: lib-build
     steps:
       - uses: actions/checkout@v7
