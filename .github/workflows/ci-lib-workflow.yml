@@ -204,6 +204,15 @@ jobs:
         with:
           version: latest
 
+      # Kotlin/Native toolchain dependencies (LLVM, libffi...), otherwise downloaded on every run.
+      - name: Kotlin/Native dependencies cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan/dependencies
+          key: konan-deps-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            konan-deps-${{ runner.os }}-
+
       - name: Run tests
         run: ./gradlew iosSimulatorArm64Test
 
