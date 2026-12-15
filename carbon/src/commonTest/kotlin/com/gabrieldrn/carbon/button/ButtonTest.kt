@@ -17,9 +17,11 @@
 package com.gabrieldrn.carbon.button
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,9 +32,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -43,11 +47,16 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import com.gabrieldrn.carbon.foundation.spacing.SpacingScale
+import com.gabrieldrn.carbon.CarbonDesignSystem
+import com.gabrieldrn.carbon.icons.checkmarkFilledIcon
 import com.gabrieldrn.carbon.icons.closeIcon
+import com.gabrieldrn.carbon.loading.inlineloading.InlineLoadingState
+import com.gabrieldrn.carbon.loading.inlineloading.InlineLoadingTestTags
 import com.gabrieldrn.carbon.toList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -195,5 +204,127 @@ class ButtonTest {
             isEnabled = false
             assertIsNotEnabled()
         }
+    }
+
+    @Test
+    fun button_inlineLoading_activeStateReplacesButton() = runComposeUiTest {
+        var inlineLoadingState by mutableStateOf(InlineLoadingState.Inactive)
+        var clickCount by mutableIntStateOf(0)
+
+        setContent {
+            CarbonDesignSystem {
+                Button(
+                    label = "Submit",
+                    onClick = {
+                        clickCount++
+                        inlineLoadingState = InlineLoadingState.Active
+                    },
+                    inlineLoadingState = inlineLoadingState,
+                    inlineLoadingLabel = "Submitting...",
+                    modifier = Modifier.testTag("inline-loading-button")
+                )
+            }
+        }
+
+        onNodeWithText("Submit").assert(
+            hasClickAction() and
+                SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button) and
+                isEnabled() and
+                isFocusable()
+        )
+
+        onNodeWithTag(InlineLoadingTestTags.CONTAINER, useUnmergedTree = true)
+            .assertDoesNotExist()
+
+        onNodeWithText("Submit").performClick()
+        assertEquals(1, clickCount)
+
+        onNodeWithTag("inline-loading-button")
+            .assertHasNoClickAction()
+            .assertHeightIsEqualTo(ButtonSize.LargeProductive.heightDp())
+
+        onNodeWithTag("carbon_button_label", useUnmergedTree = true)
+            .assertDoesNotExist()
+
+        onNodeWithTag(InlineLoadingTestTags.TEXT, useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertTextEquals("Submitting...")
+
+        onNodeWithTag(InlineLoadingTestTags.ICON, useUnmergedTree = true)
+            .assertIsDisplayed()
+
+        inlineLoadingState = InlineLoadingState.Inactive
+
+        onNodeWithTag("carbon_button_label", useUnmergedTree = true)
+            .assertTextEquals("Submit")
+
+        onNodeWithTag(InlineLoadingTestTags.CONTAINER, useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun button_inlineLoading_preservesSizeAndShowsFinishedState() = runComposeUiTest {
+        var inlineLoadingState by mutableStateOf(InlineLoadingState.Inactive)
+
+        setContent {
+            CarbonDesignSystem {
+                Button(
+                    label = "Save",
+                    onClick = {},
+                    inlineLoadingState = inlineLoadingState,
+                    inlineLoadingLabel = "Saving...",
+                    modifier = Modifier
+                        .width(280.dp)
+                        .testTag("inline-loading-button"),
+                    buttonSize = ButtonSize.Medium,
+                )
+            }
+        }
+
+        inlineLoadingState = InlineLoadingState.Active
+
+        onNodeWithTag("inline-loading-button")
+            .assertHasNoClickAction()
+            .assertHeightIsEqualTo(ButtonSize.Medium.heightDp())
+            .assertWidthIsEqualTo(280.dp)
+
+        inlineLoadingState = InlineLoadingState.Finished
+
+        onNodeWithTag(InlineLoadingTestTags.TEXT, useUnmergedTree = true)
+            .assertTextEquals("Saving...")
+
+        onNodeWithTag(checkmarkFilledIcon.name, useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun button_inlineLoading_keepsParentDataModifiers() = runComposeUiTest {
+        var inlineLoadingState by mutableStateOf(InlineLoadingState.Inactive)
+
+        setContent {
+            CarbonDesignSystem {
+                Row(modifier = Modifier.width(400.dp)) {
+                    Button(
+                        label = "Cancel",
+                        onClick = {},
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        label = "Submit",
+                        onClick = {},
+                        inlineLoadingState = inlineLoadingState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("inline-loading-button"),
+                    )
+                }
+            }
+        }
+
+        onNodeWithTag("inline-loading-button").assertWidthIsEqualTo(200.dp)
+
+        inlineLoadingState = InlineLoadingState.Active
+
+        onNodeWithTag("inline-loading-button").assertWidthIsEqualTo(200.dp)
     }
 }

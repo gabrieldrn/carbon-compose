@@ -24,8 +24,7 @@ import androidx.compose.runtime.Immutable
  * (From [Inline loading documentation](https://carbondesignsystem.com/components/inline-loading/usage))
  */
 @Immutable
-@Suppress("UndocumentedPublicProperty")
-public enum class InlineLoadingStatus {
+public enum class InlineLoadingState {
     Inactive,
     Active,
     Finished,

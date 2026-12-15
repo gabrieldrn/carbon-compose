@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import com.gabrieldrn.carbon.CarbonDesignSystem
 import com.gabrieldrn.carbon.foundation.spacing.SpacingScale
 import com.gabrieldrn.carbon.icons.viewIcon
+import com.gabrieldrn.carbon.loading.inlineloading.InlineLoading
+import com.gabrieldrn.carbon.loading.inlineloading.InlineLoadingState
 import com.gabrieldrn.carbon.tooltip.TooltipBox
 import com.gabrieldrn.carbon.tooltip.TooltipParameters
 
@@ -69,6 +71,14 @@ import com.gabrieldrn.carbon.tooltip.TooltipParameters
  * @param isEnabled Whether the button is enabled or disabled.
  * @param buttonType A [ButtonType] that defines the button's type.
  * @param buttonSize A [ButtonSize] that defines the button's size.
+ * @param inlineLoadingState Optional [InlineLoadingState] used to replace the button with an
+ * [InlineLoading] indicator while an action is processed. `null` (default) disables the inline
+ * loading behavior. [InlineLoadingState.Inactive] displays the button, any other state displays
+ * the indicator in place of it. Use [InlineLoadingState.Inactive] rather than `null` for the idle
+ * state of a button that shows inline loading, so that state changes are animated.
+ * @param inlineLoadingLabel Optional visible text displayed next to the inline loading indicator.
+ * @param inlineLoadingContentDescription Optional accessibility description of the inline loading
+ * indicator, announced when [inlineLoadingLabel] is `null`.
  * @param interactionSource The [MutableInteractionSource] that keeps track of the button's state.
  */
 @Composable
@@ -80,7 +90,55 @@ public fun Button(
     isEnabled: Boolean = true,
     buttonType: ButtonType = ButtonType.Primary,
     buttonSize: ButtonSize = ButtonSize.LargeProductive,
+    inlineLoadingState: InlineLoadingState? = null,
+    inlineLoadingLabel: String? = null,
+    inlineLoadingContentDescription: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) {
+    if (inlineLoadingState == null) {
+        DefaultButton(
+            label = label,
+            onClick = onClick,
+            modifier = modifier,
+            iconPainter = iconPainter,
+            isEnabled = isEnabled,
+            buttonType = buttonType,
+            buttonSize = buttonSize,
+            interactionSource = interactionSource,
+        )
+    } else {
+        ButtonInlineLoadingLayout(
+            inlineLoadingState = inlineLoadingState,
+            inlineLoadingLabel = inlineLoadingLabel,
+            inlineLoadingContentDescription = inlineLoadingContentDescription,
+            buttonSize = buttonSize,
+            interactionSource = interactionSource,
+            modifier = modifier,
+        ) { buttonModifier ->
+            DefaultButton(
+                label = label,
+                onClick = onClick,
+                modifier = buttonModifier,
+                iconPainter = iconPainter,
+                isEnabled = isEnabled,
+                buttonType = buttonType,
+                buttonSize = buttonSize,
+                interactionSource = interactionSource,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DefaultButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    iconPainter: Painter?,
+    isEnabled: Boolean,
+    buttonType: ButtonType,
+    buttonSize: ButtonSize,
+    interactionSource: MutableInteractionSource,
 ) {
     ButtonLayout(
         onClick = onClick,
@@ -150,6 +208,14 @@ public fun Button(
  * @param isEnabled Whether the button is enabled or disabled.
  * @param buttonType A [ButtonType] that defines the button's type.
  * @param buttonSize A [ButtonSize] that defines the button's size.
+ * @param inlineLoadingState Optional [InlineLoadingState] used to replace the button with an
+ * [InlineLoading] indicator while an action is processed. `null` (default) disables the inline
+ * loading behavior. [InlineLoadingState.Inactive] displays the button, any other state displays
+ * the indicator in place of it. Use [InlineLoadingState.Inactive] rather than `null` for the idle
+ * state of a button that shows inline loading, so that state changes are animated.
+ * @param inlineLoadingLabel Optional visible text displayed next to the inline loading indicator.
+ * @param inlineLoadingContentDescription Optional accessibility description of the inline loading
+ * indicator, announced when [inlineLoadingLabel] is `null`.
  * @param interactionSource The [MutableInteractionSource] that keeps track of the button's state.
  */
 @ExperimentalFoundationApi
@@ -164,6 +230,9 @@ public fun Button(
     isEnabled: Boolean = true,
     buttonType: ButtonType = ButtonType.Primary,
     buttonSize: ButtonSize = ButtonSize.LargeProductive,
+    inlineLoadingState: InlineLoadingState? = null,
+    inlineLoadingLabel: String? = null,
+    inlineLoadingContentDescription: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     TooltipBox(
@@ -178,6 +247,9 @@ public fun Button(
             isEnabled = isEnabled,
             buttonType = buttonType,
             buttonSize = buttonSize,
+            inlineLoadingState = inlineLoadingState,
+            inlineLoadingLabel = inlineLoadingLabel,
+            inlineLoadingContentDescription = inlineLoadingContentDescription,
             interactionSource = interactionSource,
             modifier = modifier
         )
@@ -210,6 +282,31 @@ private fun ButtonPreview(
                 buttonType = combination.first,
                 buttonSize = combination.second,
                 iconPainter = rememberVectorPainter(viewIcon),
+            )
+        }
+    }
+}
+
+private class ButtonInlineLoadingPreviewParameterProvider :
+    PreviewParameterProvider<InlineLoadingState> {
+
+    override val values: Sequence<InlineLoadingState>
+        get() = InlineLoadingState.entries.asSequence()
+}
+
+@Preview(group = "Inline loading")
+@Composable
+private fun ButtonInlineLoadingPreview(
+    @PreviewParameter(ButtonInlineLoadingPreviewParameterProvider::class)
+    inlineLoadingState: InlineLoadingState,
+) {
+    CarbonDesignSystem {
+        Box(modifier = Modifier.padding(8.dp)) {
+            Button(
+                label = "Submit",
+                onClick = {},
+                inlineLoadingState = inlineLoadingState,
+                inlineLoadingLabel = inlineLoadingState.name,
             )
         }
     }

@@ -35,7 +35,7 @@ import kotlin.test.Test
 
 class InlineLoadingTest {
 
-    private var _status by mutableStateOf(InlineLoadingStatus.Active)
+    private var _state by mutableStateOf(InlineLoadingState.Active)
     private var _label by mutableStateOf<String?>(null)
     private var _contentDescription by mutableStateOf<String?>(null)
 
@@ -44,7 +44,7 @@ class InlineLoadingTest {
         setContent {
             CarbonDesignSystem {
                 InlineLoading(
-                    status = _status,
+                    state = _state,
                     label = _label,
                     contentDescription = _contentDescription,
                 )
@@ -52,14 +52,14 @@ class InlineLoadingTest {
         }
 
         listOf("Loading", null).forEach { label ->
-            InlineLoadingStatus.entries.forEach { status ->
+            InlineLoadingState.entries.forEach { state ->
                 _label = label
-                _status = status
+                _state = state
                 _contentDescription = null
 
                 onNodeWithTag(InlineLoadingTestTags.CONTAINER).run {
                     assertExists()
-                    if (label != null || status != InlineLoadingStatus.Inactive) {
+                    if (label != null || state != InlineLoadingState.Inactive) {
                         assertIsDisplayed()
                     }
                 }
@@ -74,7 +74,7 @@ class InlineLoadingTest {
                 }
 
                 onNodeWithTag(InlineLoadingTestTags.ICON, useUnmergedTree = true).run {
-                    if (status == InlineLoadingStatus.Inactive) {
+                    if (state == InlineLoadingState.Inactive) {
                         assertDoesNotExist()
                     } else {
                         assertIsDisplayed()
@@ -82,7 +82,7 @@ class InlineLoadingTest {
                 }
 
                 onNodeWithTag(checkmarkFilledIcon.name, useUnmergedTree = true).run {
-                    if (status == InlineLoadingStatus.Finished) {
+                    if (state == InlineLoadingState.Finished) {
                         assertIsDisplayed()
                     } else {
                         assertDoesNotExist()
@@ -90,7 +90,7 @@ class InlineLoadingTest {
                 }
 
                 onNodeWithTag(errorFilledIcon.name, useUnmergedTree = true).run {
-                    if (status == InlineLoadingStatus.Error) {
+                    if (state == InlineLoadingState.Error) {
                         assertIsDisplayed()
                     } else {
                         assertDoesNotExist()
@@ -101,11 +101,11 @@ class InlineLoadingTest {
     }
 
     @Test
-    fun inlineLoading_accessibility_whenLabelOmitted_usesStatusDescription() = runComposeUiTest {
+    fun inlineLoading_accessibility_whenLabelOmitted_usesStateDescription() = runComposeUiTest {
         setContent {
             CarbonDesignSystem {
                 InlineLoading(
-                    status = _status,
+                    state = _state,
                     label = _label,
                     contentDescription = _contentDescription,
                 )
@@ -116,11 +116,11 @@ class InlineLoadingTest {
         _contentDescription = null
 
         mapOf(
-            InlineLoadingStatus.Active to "loading",
-            InlineLoadingStatus.Finished to "finished",
-            InlineLoadingStatus.Error to "error",
-        ).forEach { (status, expectedDescription) ->
-            _status = status
+            InlineLoadingState.Active to "loading",
+            InlineLoadingState.Finished to "finished",
+            InlineLoadingState.Error to "error",
+        ).forEach { (state, expectedDescription) ->
+            _state = state
 
             onNodeWithTag(InlineLoadingTestTags.ICON, useUnmergedTree = true)
                 .assert(hasContentDescription(expectedDescription))
@@ -132,7 +132,7 @@ class InlineLoadingTest {
         setContent {
             CarbonDesignSystem {
                 InlineLoading(
-                    status = _status,
+                    state = _state,
                     label = _label,
                     contentDescription = _contentDescription,
                 )
@@ -142,10 +142,10 @@ class InlineLoadingTest {
         _label = null
         _contentDescription = "Submitting request"
 
-        InlineLoadingStatus.entries
-            .filter { it != InlineLoadingStatus.Inactive }
-            .forEach { status ->
-                _status = status
+        InlineLoadingState.entries
+            .filter { it != InlineLoadingState.Inactive }
+            .forEach { state ->
+                _state = state
 
                 onNodeWithTag(InlineLoadingTestTags.ICON, useUnmergedTree = true)
                     .assert(hasContentDescription("Submitting request"))
@@ -153,11 +153,11 @@ class InlineLoadingTest {
     }
 
     @Test
-    fun inlineLoading_accessibility_liveRegionTracksStatus() = runComposeUiTest {
+    fun inlineLoading_accessibility_liveRegionTracksState() = runComposeUiTest {
         setContent {
             CarbonDesignSystem {
                 InlineLoading(
-                    status = _status,
+                    state = _state,
                     label = _label,
                 )
             }
@@ -165,14 +165,14 @@ class InlineLoadingTest {
 
         _label = "Loading"
 
-        InlineLoadingStatus.entries.forEach { status ->
-            _status = status
+        InlineLoadingState.entries.forEach { state ->
+            _state = state
 
-            val expectedLiveRegion = when (status) {
-                InlineLoadingStatus.Inactive,
-                InlineLoadingStatus.Active -> LiveRegionMode.Polite
-                InlineLoadingStatus.Finished,
-                InlineLoadingStatus.Error -> LiveRegionMode.Assertive
+            val expectedLiveRegion = when (state) {
+                InlineLoadingState.Inactive,
+                InlineLoadingState.Active -> LiveRegionMode.Polite
+                InlineLoadingState.Finished,
+                InlineLoadingState.Error -> LiveRegionMode.Assertive
             }
 
             onNodeWithTag(InlineLoadingTestTags.CONTAINER).assert(

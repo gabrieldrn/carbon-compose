@@ -31,33 +31,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.gabrieldrn.carbon.button.Button
 import com.gabrieldrn.carbon.button.ButtonType
-import com.gabrieldrn.carbon.button.InlineLoadingButton
 import com.gabrieldrn.carbon.catalog.common.DemoScreen
 import com.gabrieldrn.carbon.dropdown.Dropdown
 import com.gabrieldrn.carbon.dropdown.base.toDropdownOptions
 import com.gabrieldrn.carbon.foundation.spacing.SpacingScale
 import com.gabrieldrn.carbon.loading.inlineloading.InlineLoading
-import com.gabrieldrn.carbon.loading.inlineloading.InlineLoadingStatus
+import com.gabrieldrn.carbon.loading.inlineloading.InlineLoadingState
 import com.gabrieldrn.carbon.tab.TabItem
 import com.gabrieldrn.carbon.toggle.Toggle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val LOADING_SIMULATION_DELAY_MS = 1_500L
-private const val STATUS_RESET_DELAY_MS = 1_200L
+private const val STATE_RESET_DELAY_MS = 1_200L
 
 private enum class InlineLoadingVariant { Standalone, Button }
 
 private val inlineLoadingVariants = InlineLoadingVariant.entries.map { TabItem(it.name) }
-private val inlineLoadingStatuses = InlineLoadingStatus.entries.toDropdownOptions()
+private val inlineLoadingStates = InlineLoadingState.entries.toDropdownOptions()
 
 @Composable
 fun InlineLoadingDemoScreen(modifier: Modifier = Modifier) {
-    var standaloneStatus by rememberSaveable { mutableStateOf(InlineLoadingStatus.Active) }
+    var standaloneState by rememberSaveable { mutableStateOf(InlineLoadingState.Active) }
     var showStandaloneLabel by rememberSaveable { mutableStateOf(true) }
     var simulateError by rememberSaveable { mutableStateOf(false) }
     var showButtonLoadingLabel by rememberSaveable { mutableStateOf(true) }
-    var buttonStatus by rememberSaveable { mutableStateOf(InlineLoadingStatus.Inactive) }
+    var buttonState by rememberSaveable { mutableStateOf(InlineLoadingState.Inactive) }
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -69,11 +68,11 @@ fun InlineLoadingDemoScreen(modifier: Modifier = Modifier) {
             when (InlineLoadingVariant.valueOf(variant.label)) {
                 InlineLoadingVariant.Standalone -> {
                     Dropdown(
-                        label = "Status",
+                        label = "State",
                         placeholder = "Choose option",
-                        options = inlineLoadingStatuses,
-                        selectedOption = standaloneStatus,
-                        onOptionSelected = { standaloneStatus = it }
+                        options = inlineLoadingStates,
+                        selectedOption = standaloneState,
+                        onOptionSelected = { standaloneState = it }
                     )
 
                     Toggle(
@@ -101,16 +100,16 @@ fun InlineLoadingDemoScreen(modifier: Modifier = Modifier) {
         demoContent = { variant ->
             when (InlineLoadingVariant.valueOf(variant.label)) {
                 InlineLoadingVariant.Standalone -> {
-                    val statusLabel = standaloneStatus.catalogLabel()
+                    val stateLabel = standaloneState.catalogLabel()
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(SpacingScale.spacing06)
                     ) {
                         InlineLoading(
-                            status = standaloneStatus,
-                            label = statusLabel.takeIf { showStandaloneLabel },
-                            contentDescription = statusLabel.takeUnless { showStandaloneLabel }
+                            state = standaloneState,
+                            label = stateLabel.takeIf { showStandaloneLabel },
+                            contentDescription = stateLabel.takeUnless { showStandaloneLabel }
                         )
                     }
                 }
@@ -120,29 +119,29 @@ fun InlineLoadingDemoScreen(modifier: Modifier = Modifier) {
                         Button(
                             label = "Cancel",
                             onClick = {},
-                            isEnabled = buttonStatus == InlineLoadingStatus.Inactive,
+                            isEnabled = buttonState == InlineLoadingState.Inactive,
                             buttonType = ButtonType.Secondary,
                             modifier = Modifier.width(160.dp)
                         )
 
-                        val buttonLoadingLabel = buttonStatus.catalogButtonLabel()
+                        val buttonLoadingLabel = buttonState.catalogButtonLabel()
 
-                        InlineLoadingButton(
+                        Button(
                             label = "Submit",
                             onClick = {
                                 coroutineScope.launch {
-                                    buttonStatus = InlineLoadingStatus.Active
+                                    buttonState = InlineLoadingState.Active
                                     delay(LOADING_SIMULATION_DELAY_MS)
-                                    buttonStatus = if (simulateError) {
-                                        InlineLoadingStatus.Error
+                                    buttonState = if (simulateError) {
+                                        InlineLoadingState.Error
                                     } else {
-                                        InlineLoadingStatus.Finished
+                                        InlineLoadingState.Finished
                                     }
-                                    delay(STATUS_RESET_DELAY_MS)
-                                    buttonStatus = InlineLoadingStatus.Inactive
+                                    delay(STATE_RESET_DELAY_MS)
+                                    buttonState = InlineLoadingState.Inactive
                                 }
                             },
-                            status = buttonStatus,
+                            inlineLoadingState = buttonState,
                             inlineLoadingLabel = buttonLoadingLabel
                                 .takeIf { showButtonLoadingLabel },
                             inlineLoadingContentDescription = buttonLoadingLabel,
@@ -154,16 +153,16 @@ fun InlineLoadingDemoScreen(modifier: Modifier = Modifier) {
     )
 }
 
-private fun InlineLoadingStatus.catalogLabel(): String? = when (this) {
-    InlineLoadingStatus.Inactive -> "Idle"
-    InlineLoadingStatus.Active -> "Submitting..."
-    InlineLoadingStatus.Finished -> "Submitted"
-    InlineLoadingStatus.Error -> "Submission failed"
+private fun InlineLoadingState.catalogLabel(): String? = when (this) {
+    InlineLoadingState.Inactive -> "Idle"
+    InlineLoadingState.Active -> "Submitting..."
+    InlineLoadingState.Finished -> "Submitted"
+    InlineLoadingState.Error -> "Submission failed"
 }
 
-private fun InlineLoadingStatus.catalogButtonLabel(): String? = when (this) {
-    InlineLoadingStatus.Inactive -> null
-    InlineLoadingStatus.Active -> "Submitting..."
-    InlineLoadingStatus.Finished -> "Submitted"
-    InlineLoadingStatus.Error -> "Submission failed"
+private fun InlineLoadingState.catalogButtonLabel(): String? = when (this) {
+    InlineLoadingState.Inactive -> null
+    InlineLoadingState.Active -> "Submitting..."
+    InlineLoadingState.Finished -> "Submitted"
+    InlineLoadingState.Error -> "Submission failed"
 }

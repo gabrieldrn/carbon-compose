@@ -23,7 +23,6 @@
 - Button
   - [Default Button](https://gabrieldrn.github.io/carbon-compose/api/carbon/com.gabrieldrn.carbon.button/-button.html)
   - [Icon button](https://gabrieldrn.github.io/carbon-compose/api/carbon/com.gabrieldrn.carbon.button/-icon-button.html)
-  - [Inline loading button](https://gabrieldrn.github.io/carbon-compose/api/carbon/com.gabrieldrn.carbon.button/-inline-loading-button.html)]
 - [Breadcrumb](https://gabrieldrn.github.io/carbon-compose/api/carbon/com.gabrieldrn.carbon.breadcrumb/-breadcrumb.html)
 - [Checkbox](https://gabrieldrn.github.io/carbon-compose/api/carbon/com.gabrieldrn.carbon.checkbox/-checkbox.html)
 - ContentSwitcher

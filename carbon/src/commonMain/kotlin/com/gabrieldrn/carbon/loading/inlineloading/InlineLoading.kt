@@ -19,6 +19,7 @@ package com.gabrieldrn.carbon.loading.inlineloading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,12 +35,14 @@ import androidx.compose.ui.unit.dp
 import com.gabrieldrn.carbon.Carbon
 import com.gabrieldrn.carbon.CarbonDesignSystem
 import com.gabrieldrn.carbon.foundation.spacing.SpacingScale
-import com.gabrieldrn.carbon.foundation.text.Text
 import com.gabrieldrn.carbon.icons.CheckmarkFilledIcon
 import com.gabrieldrn.carbon.icons.ErrorFilledIcon
-import com.gabrieldrn.carbon.loading.SmallLoading
+import com.gabrieldrn.carbon.loading.SmallLoadingSpinner
 
 private val inlineLoadingIndicatorSize = 16.dp
+
+// Inline loading arc angle, as seen on Carbon web implementations.
+private const val INLINE_LOADING_SPINNER_SWEEP_ANGLE = 60f
 
 /**
  * # Inline loading
@@ -49,42 +52,41 @@ private val inlineLoadingIndicatorSize = 16.dp
  * (From [Inline loading documentation](https://carbondesignsystem.com/components/inline-loading/usage))
  *
  * @param modifier The modifier to apply to the component.
- * @param status The visual status to display.
- * @param label Optional visible text describing the current status.
+ * @param state The visual state to display.
+ * @param label Optional visible text describing the current state.
  * @param contentDescription Optional accessibility description announced when [label] is omitted.
  */
 @Composable
 public fun InlineLoading(
     modifier: Modifier = Modifier,
-    status: InlineLoadingStatus = InlineLoadingStatus.Active,
+    state: InlineLoadingState = InlineLoadingState.Active,
     label: String? = null,
     contentDescription: String? = null,
 ) {
     Row(
         modifier = modifier
-            .inlineLoadingContainerSemantics(status = status)
+            .inlineLoadingContainerSemantics(state = state)
             .testTag(InlineLoadingTestTags.CONTAINER),
         horizontalArrangement = Arrangement.spacedBy(SpacingScale.spacing03),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (status != InlineLoadingStatus.Inactive) {
+        if (state != InlineLoadingState.Inactive) {
             InlineLoadingIndicator(
-                status = status,
+                state = state,
                 modifier = Modifier
                     .inlineLoadingIndicatorSemantics(
                         exposeDescription = label == null,
                         contentDescription = contentDescription
-                            ?: status.defaultContentDescription()
+                            ?: state.defaultContentDescription()
                     )
                     .testTag(InlineLoadingTestTags.ICON)
             )
         }
 
         if (label != null) {
-            Text(
+            BasicText(
                 text = label,
-                style = Carbon.typography.bodyCompact01,
-                color = Carbon.theme.textSecondary,
+                style = Carbon.typography.bodyCompact01.copy(color = Carbon.theme.textSecondary),
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.testTag(InlineLoadingTestTags.TEXT)
@@ -94,13 +96,13 @@ public fun InlineLoading(
 }
 
 private fun Modifier.inlineLoadingContainerSemantics(
-    status: InlineLoadingStatus
+    state: InlineLoadingState
 ): Modifier = semantics(mergeDescendants = true) {
-    liveRegion = when (status) {
-        InlineLoadingStatus.Inactive,
-        InlineLoadingStatus.Active -> LiveRegionMode.Polite
-        InlineLoadingStatus.Finished,
-        InlineLoadingStatus.Error -> LiveRegionMode.Assertive
+    liveRegion = when (state) {
+        InlineLoadingState.Inactive,
+        InlineLoadingState.Active -> LiveRegionMode.Polite
+        InlineLoadingState.Finished,
+        InlineLoadingState.Error -> LiveRegionMode.Assertive
     }
 }
 
@@ -117,18 +119,20 @@ private fun Modifier.inlineLoadingIndicatorSemantics(
 
 @Composable
 private fun InlineLoadingIndicator(
-    status: InlineLoadingStatus,
+    state: InlineLoadingState,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
-        when (status) {
-            InlineLoadingStatus.Inactive -> Unit
-            InlineLoadingStatus.Active -> SmallLoading()
-            InlineLoadingStatus.Finished -> CheckmarkFilledIcon(
+        when (state) {
+            InlineLoadingState.Inactive -> Unit
+            InlineLoadingState.Active -> SmallLoadingSpinner(
+                sweepAngle = INLINE_LOADING_SPINNER_SWEEP_ANGLE
+            )
+            InlineLoadingState.Finished -> CheckmarkFilledIcon(
                 size = inlineLoadingIndicatorSize,
                 tint = Carbon.theme.supportSuccess
             )
-            InlineLoadingStatus.Error -> ErrorFilledIcon(
+            InlineLoadingState.Error -> ErrorFilledIcon(
                 size = inlineLoadingIndicatorSize,
                 tint = Carbon.theme.supportError
             )
@@ -136,30 +140,30 @@ private fun InlineLoadingIndicator(
     }
 }
 
-private fun InlineLoadingStatus.defaultContentDescription(): String? = when (this) {
-    InlineLoadingStatus.Inactive -> null
-    InlineLoadingStatus.Active -> "loading"
-    InlineLoadingStatus.Finished -> "finished"
-    InlineLoadingStatus.Error -> "error"
+private fun InlineLoadingState.defaultContentDescription(): String? = when (this) {
+    InlineLoadingState.Inactive -> null
+    InlineLoadingState.Active -> "loading"
+    InlineLoadingState.Finished -> "finished"
+    InlineLoadingState.Error -> "error"
 }
 
-private class InlineLoadingStatusParameterProvider : PreviewParameterProvider<InlineLoadingStatus> {
-    override val values: Sequence<InlineLoadingStatus> = InlineLoadingStatus.entries.asSequence()
+private class InlineLoadingStateParameterProvider : PreviewParameterProvider<InlineLoadingState> {
+    override val values: Sequence<InlineLoadingState> = InlineLoadingState.entries.asSequence()
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFFFFFFFF)
 @Composable
 private fun InlineLoadingPreview(
-    @PreviewParameter(InlineLoadingStatusParameterProvider::class) status: InlineLoadingStatus
+    @PreviewParameter(InlineLoadingStateParameterProvider::class) state: InlineLoadingState
 ) {
     CarbonDesignSystem {
         InlineLoading(
-            status = status,
-            label = when (status) {
-                InlineLoadingStatus.Inactive -> "Inactive"
-                InlineLoadingStatus.Active -> "Loading"
-                InlineLoadingStatus.Finished -> "Finished"
-                InlineLoadingStatus.Error -> "Error"
+            state = state,
+            label = when (state) {
+                InlineLoadingState.Inactive -> "Inactive"
+                InlineLoadingState.Active -> "Loading"
+                InlineLoadingState.Finished -> "Finished"
+                InlineLoadingState.Error -> "Error"
             }
         )
     }
