@@ -75,8 +75,8 @@ public final class com/gabrieldrn/carbon/breadcrumb/BreadcrumbSize : java/lang/E
 }
 
 public final class com/gabrieldrn/carbon/button/ButtonKt {
-	public static final fun Button (Ljava/lang/String;Lcom/gabrieldrn/carbon/tooltip/TooltipParameters;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/painter/Painter;ZLcom/gabrieldrn/carbon/button/ButtonType;Lcom/gabrieldrn/carbon/button/ButtonSize;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
-	public static final fun Button (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/painter/Painter;ZLcom/gabrieldrn/carbon/button/ButtonType;Lcom/gabrieldrn/carbon/button/ButtonSize;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
+	public static final fun Button (Ljava/lang/String;Lcom/gabrieldrn/carbon/tooltip/TooltipParameters;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/painter/Painter;ZLcom/gabrieldrn/carbon/button/ButtonType;Lcom/gabrieldrn/carbon/button/ButtonSize;Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;III)V
+	public static final fun Button (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/painter/Painter;ZLcom/gabrieldrn/carbon/button/ButtonType;Lcom/gabrieldrn/carbon/button/ButtonSize;Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class com/gabrieldrn/carbon/button/ButtonSize : java/lang/Enum {
@@ -1484,6 +1484,20 @@ public final class com/gabrieldrn/carbon/foundation/text/CarbonTypographyKt {
 public final class com/gabrieldrn/carbon/loading/LoadingKt {
 	public static final fun Loading (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SmallLoading (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/gabrieldrn/carbon/loading/inlineloading/InlineLoadingKt {
+	public static final fun InlineLoading (Landroidx/compose/ui/Modifier;Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;Ljava/lang/String;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState : java/lang/Enum {
+	public static final field Active Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;
+	public static final field Error Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;
+	public static final field Finished Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;
+	public static final field Inactive Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;
+	public static fun values ()[Lcom/gabrieldrn/carbon/loading/inlineloading/InlineLoadingState;
 }
 
 public final class com/gabrieldrn/carbon/notification/CalloutNotificationKt {

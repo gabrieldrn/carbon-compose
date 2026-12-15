@@ -87,6 +87,21 @@ public fun Loading(modifier: Modifier = Modifier) {
  */
 @Composable
 public fun SmallLoading(modifier: Modifier = Modifier) {
+    SmallLoadingSpinner(
+        sweepAngle = 360f * SPINNER_SMALL_FILL,
+        modifier = modifier
+    )
+}
+
+/**
+ * Draws the small loading spinner: a rotating arc of [sweepAngle] degrees on top of a background
+ * ring.
+ */
+@Composable
+internal fun SmallLoadingSpinner(
+    sweepAngle: Float,
+    modifier: Modifier = Modifier,
+) {
     val loadingColor = LocalCarbonTheme.current.interactive
     val backgroundColor = LocalCarbonTheme.current.layerAccent01
 
@@ -110,7 +125,7 @@ public fun SmallLoading(modifier: Modifier = Modifier) {
                 drawArc(
                     color = loadingColor,
                     startAngle = 0f,
-                    sweepAngle = 360f * SPINNER_SMALL_FILL,
+                    sweepAngle = sweepAngle,
                     useCenter = false,
                     style = Stroke(SPINNER_SMALL_STROKE_WIDTH.toPx())
                 )
